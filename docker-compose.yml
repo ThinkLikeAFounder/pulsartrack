@@ -1,4 +1,28 @@
 services:
+  # Nginx Reverse Proxy with Rate Limiting
+  nginx:
+    image: nginx:alpine
+    container_name: pulsartrack-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - pulsartrack-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   # PostgreSQL Database
   db:
     image: postgres:16-alpine
@@ -42,6 +66,29 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    networks:
+      - pulsartrack-network
+
+  # Database Backup Service
+  db-backup:
+    image: postgres:16-alpine
+    container_name: pulsartrack-db-backup
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pulsartrack}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-pulsartrack}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup-db.sh:/usr/local/bin/backup-db.sh:ro
+    entrypoint: |
+      sh -c 'while true; do
+        /usr/local/bin/backup-db.sh
+        sleep 86400
+      done'
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - pulsartrack-network
 
@@ -157,14 +204,14 @@ services:
       # automatically).  See frontend/Dockerfile for the corresponding ARG/ENV
       # declarations in the builder stage.
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:3001
-        NEXT_PUBLIC_WS_URL: ws://localhost:3001
+        NEXT_PUBLIC_API_URL: http://localhost/api
+        NEXT_PUBLIC_WS_URL: ws://localhost/ws
         NEXT_PUBLIC_NETWORK: testnet
         NEXT_PUBLIC_HORIZON_URL: https://horizon-testnet.stellar.org
         NEXT_PUBLIC_SOROBAN_RPC_URL: https://soroban-testnet.stellar.org
         NEXT_PUBLIC_SIMULATION_ACCOUNT: GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN
         NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost}
         NEXT_PUBLIC_CONTRACT_AD_REGISTRY: ${CONTRACT_AD_REGISTRY:-PLACEHOLDER}
         NEXT_PUBLIC_CONTRACT_ANALYTICS_AGGREGATOR: ${CONTRACT_ANALYTICS_AGGREGATOR:-PLACEHOLDER}
         NEXT_PUBLIC_CONTRACT_AUCTION_ENGINE: ${CONTRACT_AUCTION_ENGINE:-PLACEHOLDER}
@@ -183,10 +230,9 @@ services:
         NEXT_PUBLIC_CONTRACT_REWARDS_DISTRIBUTOR: ${CONTRACT_REWARDS_DISTRIBUTOR:-PLACEHOLDER}
         NEXT_PUBLIC_CONTRACT_SUBSCRIPTION_MANAGER: ${CONTRACT_SUBSCRIPTION_MANAGER:-PLACEHOLDER}
         NEXT_PUBLIC_CONTRACT_TARGETING_ENGINE: ${CONTRACT_TARGETING_ENGINE:-PLACEHOLDER}
+        CSP_MODE: enforce
     container_name: pulsartrack-frontend
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     environment:
       NODE_ENV: production
 
@@ -216,4 +262,6 @@ volumes:
   postgres_data:
     driver: local
   redis_data:
+    driver: local
+  backups:
     driver: local
