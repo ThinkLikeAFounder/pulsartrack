@@ -11,6 +11,12 @@ WASM_DIR="$(dirname "$0")/../target/wasm32-unknown-unknown/release"
 
 FORCE=false
 DRY_RUN=false
+# Checkpoint/resume bookkeeping (#1411): per-contract outcome tracking so a
+# partial run reports exactly what succeeded, what was skipped, and what
+# failed, instead of just dying on the first error.
+DEPLOYED_CONTRACTS=()
+SKIPPED_CONTRACTS=()
+FAILED_CONTRACTS=()
 
 # Simple argument parsing
 while [[ $# -gt 0 ]]; do
@@ -115,11 +121,70 @@ if [ "$DRY_RUN" = false ]; then
   cargo build --release --target wasm32-unknown-unknown 2>&1 | tail -5
 fi
 
-# Deploy function
-deploy_contract() {
+# Checkpoint helpers. The deployment record doubles as the deploy checkpoint:
+# each successful contract deploy immediately persists its contract id plus
+# the SHA-256 of the wasm it was deployed from (wasm_checksums/<name>). A later
+# run can therefore tell "already deployed and unchanged" (skip) apart from
+# "recorded from an older build" (redeploy), and can resume after a partial
+# failure without re-doing already-successful work.
+read_wasm_checksum() {
+  python3 - "$DEPLOY_FILE" "$1" <<'PY' 2>/dev/null || echo ""
+import json
+import sys
+
+deploy_file, name = sys.argv[1], sys.argv[2]
+try:
+    with open(deploy_file, encoding="utf-8") as f:
+        data = json.load(f)
+    print(data.get("wasm_checksums", {}).get(name, ""))
+except Exception:
+    print("")
+PY
+}
+
+wasm_sha256() {
+  python3 - "$1" <<'PY'
+import hashlib
+import sys
+
+with open(sys.argv[1], "rb") as f:
+    print(hashlib.sha256(f.read()).hexdigest())
+PY
+}
+
+write_checkpoint() {
+  local NAME="$1"
+  local CONTRACT_ID="$2"
+  local WASM_HASH="$3"
+
+  # Update deploy file and ensure it persists
+  python3 - "$NAME" "$CONTRACT_ID" "$WASM_HASH" "$DEPLOY_FILE" <<'PY'
+import datetime
+import json
+import sys
+
+name, contract_id, wasm_hash, deploy_file = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+with open(deploy_file, encoding="utf-8") as f:
+    data = json.load(f)
+data.setdefault("contracts", {})[name] = contract_id
+data.setdefault("wasm_checksums", {})[name] = wasm_hash
+data["last_updated"] = datetime.datetime.utcnow().isoformat()
+with open(deploy_file, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+PY
+}
+
+# Deploy a single contract. Failures are recorded instead of aborting the run,
+# so the remaining contracts still deploy and the summary names every failure.
+deploy_one() {
   local NAME="$1"
   local WASM_NAME="$2"
   local WASM_PATH="$WASM_DIR/${WASM_NAME}.wasm"
+  local WASM_HASH=""
+  if [ -f "$WASM_PATH" ]; then
+    WASM_HASH=$(wasm_sha256 "$WASM_PATH")
+  fi
 
   # Check if already deployed
   local EXISTING_ID
@@ -135,9 +200,17 @@ print(data["contracts"].get(name, ""))
 PY
   )
 
+  # Checkpoint/resume: only skip when the record holds the id AND the wasm
+  # checksum that produced it, and the current wasm is unchanged.
   if [ -n "$EXISTING_ID" ] && [ "$FORCE" = false ]; then
-    echo "[Skip] $NAME already deployed: $EXISTING_ID"
-    return 0
+    local RECORDED_HASH
+    RECORDED_HASH=$(read_wasm_checksum "$NAME")
+    if [ -n "$WASM_HASH" ] && [ "$RECORDED_HASH" = "$WASM_HASH" ]; then
+      echo "[Skip] $NAME already deployed and unchanged: $EXISTING_ID"
+      SKIPPED_CONTRACTS+=("$NAME")
+      return 0
+    fi
+    echo "[Resume] $NAME has no/older wasm checksum on record; redeploying"
   fi
 
   if [ "$DRY_RUN" = true ]; then
@@ -163,20 +236,12 @@ PY
 
   echo "  -> $CONTRACT_ID"
 
-  # Update deploy file and ensure it persists
-  python3 - "$NAME" "$CONTRACT_ID" "$DEPLOY_FILE" <<'PY'
-import json
-import sys
+  write_checkpoint "$NAME" "$CONTRACT_ID" "$WASM_HASH"
+  DEPLOYED_CONTRACTS+=("$NAME")
+}
 
-name, contract_id, deploy_file = sys.argv[1], sys.argv[2], sys.argv[3]
-with open(deploy_file, encoding="utf-8") as f:
-    data = json.load(f)
-data["contracts"][name] = contract_id
-data["last_updated"] = __import__("datetime").datetime.utcnow().isoformat()
-with open(deploy_file, "w", encoding="utf-8") as f:
-    json.dump(data, f, indent=2)
-    f.write("\n")
-PY
+deploy_contract() {
+  deploy_one "$@" || FAILED_CONTRACTS+=("$1")
 }
 
 # Core contracts
@@ -240,12 +305,30 @@ deploy_contract "treasury_manager"      "pulsar_treasury_manager"
 deploy_contract "vesting_schedule"      "pulsar_vesting_schedule"
 deploy_contract "whitelist_registry"    "pulsar_whitelist_registry"
 
-	echo ""
-	echo "=============================================="
-	echo "  Deployment complete!"
-	if [ "$DRY_RUN" = true ]; then
-	  echo "  Dry run complete (no deployment record written)"
-	else
-	  echo "  Results saved to: $DEPLOY_FILE"
-	fi
-	echo "=============================================="
+# Failure summary (#1411): name exactly which contracts succeeded, which were
+# skipped as already deployed, and which failed, then fail the run so the
+# workflow surfaces it. The persisted checkpoint lets a re-run resume.
+if [ "${#FAILED_CONTRACTS[@]}" -gt 0 ]; then
+  echo ""
+  echo "=============================================="
+  echo "  Deployment INCOMPLETE"
+  echo "  Deployed this run (${#DEPLOYED_CONTRACTS[@]}): ${DEPLOYED_CONTRACTS[*]:-none}"
+  echo "  Skipped, already deployed (${#SKIPPED_CONTRACTS[@]}): ${SKIPPED_CONTRACTS[*]:-none}"
+  echo "  FAILED (${#FAILED_CONTRACTS[@]}): ${FAILED_CONTRACTS[*]}"
+  echo "  Partial checkpoint saved to: $DEPLOY_FILE"
+  echo "  Re-run the workflow to resume from the checkpoint."
+  echo "=============================================="
+  exit 1
+fi
+
+echo ""
+echo "=============================================="
+echo "  Deployment complete!"
+echo "  Deployed this run (${#DEPLOYED_CONTRACTS[@]}): ${DEPLOYED_CONTRACTS[*]:-none}"
+echo "  Skipped, already deployed (${#SKIPPED_CONTRACTS[@]}): ${SKIPPED_CONTRACTS[*]:-none}"
+if [ "$DRY_RUN" = true ]; then
+  echo "  Dry run complete (no deployment record written)"
+else
+  echo "  Results saved to: $DEPLOY_FILE"
+fi
+echo "=============================================="

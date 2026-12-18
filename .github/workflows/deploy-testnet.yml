@@ -59,14 +59,24 @@ jobs:
           echo "$STELLAR_DEPLOYER_SECRET" | stellar keys add pulsartrack-deployer --secret-key
 
       - name: Run deployment script
-        run: ./scripts/deploy.sh --force
+        # No --force: deploy.sh skips contracts already recorded with an
+        # unchanged wasm checksum, so a re-run after a partial failure resumes
+        # from the persisted checkpoint instead of redeploying everything.
+        run: ./scripts/deploy.sh
 
       # The deployer identity is the admin, so the contracts come up initialized
       # with a known admin instead of being left unadministrable.
+      # Runs even when deploy.sh partially failed, so the contracts that did
+      # deploy still get initialized; the checkpoint skips the rest.
       - name: Initialize contracts
+        if: always()
         run: ./scripts/initialize.sh --network "$STELLAR_NETWORK" --identity "$STELLAR_IDENTITY"
 
+      # Commit partial checkpoints too (if: always()), otherwise a failed run
+      # leaves its resume state only in CI logs and the next run cannot pick
+      # up where this one stopped.
       - name: Commit and push deployment records
+        if: always()
         run: |
           git config user.name "deploy-bot"
           git config user.email "deploy@pulsartrack.local"
