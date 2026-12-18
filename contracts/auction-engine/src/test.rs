@@ -534,3 +534,14 @@ fn test_self_rebid_keeps_bidder_bid_record() {
     assert_eq!(tc.balance(&bidder), 7_000);
     assert_eq!(tc.balance(&client.address), 3_000);
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_place_bid_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, _token_admin, _token) = setup(&env);
+    client.set_paused(&admin, &true);
+    let bidder = Address::generate(&env);
+    client.place_bid(&bidder, &1u64, &100i128, &1u64);
+}

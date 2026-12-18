@@ -212,3 +212,15 @@ fn test_claim_wrong_beneficiary_panics() {
     });
     client.claim(&wrong);
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_claim_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, _token_addr) = setup(&env);
+    client.set_paused(&admin, &true);
+    assert!(client.is_paused());
+    let beneficiary = Address::generate(&env);
+    client.claim(&beneficiary);
+}

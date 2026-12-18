@@ -283,3 +283,14 @@ fn test_exclusive_license_marks_sold() {
     let listing = c.get_listing(&listing_id).unwrap();
     assert!(matches!(listing.status, ListingStatus::Sold));
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_purchase_license_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, admin, _token_admin, _token) = setup(&env);
+    c.set_paused(&admin, &true);
+    let buyer = Address::generate(&env);
+    c.purchase_license(&buyer, &1u64, &None);
+}
