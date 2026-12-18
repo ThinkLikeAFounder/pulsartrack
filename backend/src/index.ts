@@ -71,6 +71,7 @@ async function gracefulShutdown(signal: string) {
   const forceShutdownTimer = setTimeout(() => {
     logger.error("[PulsarTrack] Forced shutdown after timeout");
     process.exitCode = 1;
+    process.exit(1);
   }, 10000);
 
   try {

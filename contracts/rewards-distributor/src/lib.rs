@@ -39,8 +39,7 @@ pub enum DataKey {
     RewardToken,
     ProgramCounter,
     Program(u32),
-    UserRewards(Address),
-    Paused,
+    UserRewards(u32, Address),
 }
 
 const INSTANCE_LIFETIME_THRESHOLD: u32 = 17_280;
@@ -188,8 +187,8 @@ impl RewardsDistributorContract {
             PERSISTENT_BUMP_AMOUNT,
         );
 
-        // Update user rewards with vesting schedule
-        let key = DataKey::UserRewards(recipient.clone());
+        // Update user rewards with vesting schedule, keyed per (program_id, recipient)
+        let key = DataKey::UserRewards(program_id, recipient.clone());
         let now = env.ledger().timestamp();
         let ledger_duration = program.end_ledger - program.start_ledger;
         let vesting_duration: u64 = (ledger_duration as u64)
@@ -228,14 +227,13 @@ impl RewardsDistributorContract {
         );
     }
 
-    pub fn claim_rewards(env: Env, user: Address) -> i128 {
-        Self::require_not_paused(&env);
+    pub fn claim_rewards(env: Env, user: Address, program_id: u32) -> i128 {
         env.storage()
             .instance()
             .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
         user.require_auth();
 
-        let key = DataKey::UserRewards(user.clone());
+        let key = DataKey::UserRewards(program_id, user.clone());
         let mut rewards: UserRewards = env.storage().persistent().get(&key).expect("no rewards");
 
         if rewards.pending <= 0 {
@@ -293,11 +291,13 @@ impl RewardsDistributorContract {
             .get(&DataKey::Program(program_id))
     }
 
-    pub fn get_user_rewards(env: Env, user: Address) -> Option<UserRewards> {
+    pub fn get_user_rewards(env: Env, program_id: u32, user: Address) -> Option<UserRewards> {
         env.storage()
             .instance()
             .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
-        env.storage().persistent().get(&DataKey::UserRewards(user))
+        env.storage()
+            .persistent()
+            .get(&DataKey::UserRewards(program_id, user))
     }
 
     /// Pause the contract. Only callable by the admin.
