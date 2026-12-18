@@ -21,10 +21,7 @@ router.get(
       const rawLimit = parseInt(req.query.limit as string);
       const limit = Math.min(Math.max(isNaN(rawLimit) ? 20 : rawLimit, 1), 100);
 
-      const publishers = await publishersRepo.findMany(
-        { status: "Verified" },
-        limit,
-      );
+      const publishers = await publishersRepo.leaderboard(limit);
 
       const result = publishers.map((r) => ({
         address: r.address,

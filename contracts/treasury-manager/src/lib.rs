@@ -71,9 +71,8 @@ impl TreasuryManagerContract {
             .instance()
             .get(&DataKey::TokenAddress)
             .unwrap();
-        let token_client = token::Client::new(&env, &token);
-        token_client.transfer(&sender, &env.current_contract_address(), &amount);
 
+        // Update state before the external transfer (CEI pattern)
         let mut state: TreasuryState = env.storage().instance().get(&DataKey::State).unwrap();
         state.balance = state.balance.checked_add(amount).expect("balance overflow");
         state.total_deposited = state
@@ -81,6 +80,10 @@ impl TreasuryManagerContract {
             .checked_add(amount)
             .expect("total_deposited overflow");
         env.storage().instance().set(&DataKey::State, &state);
+
+        // External interaction last
+        let token_client = token::Client::new(&env, &token);
+        token_client.transfer(&sender, &env.current_contract_address(), &amount);
 
         env.events().publish(
             (symbol_short!("treasury"), symbol_short!("deposit")),
