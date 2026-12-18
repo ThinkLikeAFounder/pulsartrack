@@ -233,3 +233,14 @@ fn test_claim_rewards_cannot_exceed_total_earned_after_vesting_end() {
     // Any additional claim attempt after full vesting is exhausted must fail.
     c.claim_rewards(&recipient);
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_claim_rewards_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, admin, _token_admin, _token) = setup(&env);
+    c.set_paused(&admin, &true);
+    let user = Address::generate(&env);
+    c.claim_rewards(&user);
+}

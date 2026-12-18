@@ -606,3 +606,22 @@ fn test_set_escrow_contract_unauthorized() {
 
     client.set_escrow_contract(&stranger, &escrow_addr);
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_file_dispute_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, admin, ..) = setup(&env);
+    c.set_paused(&admin, &true);
+    let claimant = Address::generate(&env);
+    let respondent = Address::generate(&env);
+    c.file_dispute(
+        &claimant,
+        &respondent,
+        &1u64,
+        &100i128,
+        &String::from_str(&env, "desc"),
+        &String::from_str(&env, "hash"),
+    );
+}

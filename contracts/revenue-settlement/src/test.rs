@@ -488,3 +488,14 @@ fn test_get_settlement_nonexistent() {
 
     assert!(client.get_settlement(&999u64).is_none());
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_claim_publisher_balance_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, admin, ..) = setup(&env);
+    c.set_paused(&admin, &true);
+    let publisher = Address::generate(&env);
+    c.claim_publisher_balance(&publisher);
+}

@@ -793,3 +793,14 @@ fn test_cancel_then_auto_renew_is_blocked() {
     // cancel() sets auto_renew = false, so auto_renew_subscription must panic
     c.auto_renew_subscription(&subscriber);
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_subscribe_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, admin, ..) = setup(&env);
+    c.set_paused(&admin, &true);
+    let subscriber = Address::generate(&env);
+    c.subscribe(&subscriber, &SubscriptionTier::Starter, &false, &false);
+}

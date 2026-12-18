@@ -1305,3 +1305,14 @@ fn test_initialize_zero_voting_period_panics() {
         &0i128,
     );
 }
+
+#[test]
+#[should_panic(expected = "contract is paused")]
+fn test_unlock_tokens_blocked_when_paused() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, _gov_token, _token) = setup(&env);
+    client.set_paused(&admin, &true);
+    let voter = Address::generate(&env);
+    client.unlock_tokens(&voter, &1u64);
+}
