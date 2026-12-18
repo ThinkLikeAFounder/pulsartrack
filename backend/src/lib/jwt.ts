@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { logger } from "./logger";
 
 const TOKEN_EXPIRY = 3600;
+const REFRESH_TOKEN_EXPIRY = 7 * 24 * 3600; // 7 days
 
 const envJwtSecret = process.env.JWT_SECRET;
 if (!envJwtSecret) {
@@ -31,13 +32,16 @@ export interface JwtPayload {
   [claim: string]: unknown;
 }
 
-export function createJwt(payload: Record<string, unknown>): string {
+export function createJwt(
+  payload: Record<string, unknown>,
+  expirySeconds: number = TOKEN_EXPIRY,
+): string {
   const header = Buffer.from(
     JSON.stringify({ alg: "HS256", typ: "JWT" }),
   ).toString("base64url");
   const now = Math.floor(Date.now() / 1000);
   const body = Buffer.from(
-    JSON.stringify({ ...payload, iat: now, exp: now + TOKEN_EXPIRY }),
+    JSON.stringify({ ...payload, iat: now, exp: now + expirySeconds }),
   ).toString("base64url");
   const sig = crypto
     .createHmac("sha256", JWT_SECRET)
@@ -131,4 +135,4 @@ export function decodeJwt(token: string): JwtPayload {
   }
 }
 
-export { TOKEN_EXPIRY };
+export { TOKEN_EXPIRY, REFRESH_TOKEN_EXPIRY };
