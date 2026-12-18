@@ -49,6 +49,15 @@ if [ ! -f "$DEPLOY_FILE" ]; then
   exit 1
 fi
 
+# Initialization checkpoint (#1411): records name -> contract ID for every
+# contract that initialized successfully, stored next to the deployment
+# record so a re-run of the workflow resumes instead of re-initializing.
+INIT_FILE="$(dirname "$DEPLOY_FILE")/initialized-$NETWORK.json"
+mkdir -p "$(dirname "$INIT_FILE")"
+if [ ! -f "$INIT_FILE" ]; then
+  echo '{"network": "'"$NETWORK"'", "contracts": {}}' > "$INIT_FILE"
+fi
+
 # Token derivation logic
 if [ -z "$TOKEN_ADDRESS" ]; then
   if [ "$NETWORK" = "testnet" ]; then
@@ -91,6 +100,8 @@ MIN_ATTESTERS="${STELLAR_PERFORMANCE_MIN_ATTESTERS:-2}"
 
 MISSING=0
 INITIALIZED=0
+SKIPPED=0
+FAILED_INIT_CONTRACTS=()
 
 # Helper: call a contract function
 call_contract() {
@@ -128,18 +139,64 @@ print(data["contracts"].get(name, ""))
 PY
 }
 
+read_initialized() {
+  python3 - "$INIT_FILE" "$1" <<'PY' 2>/dev/null || echo ""
+import json
+import sys
+
+init_file, name = sys.argv[1], sys.argv[2]
+try:
+    with open(init_file, encoding="utf-8") as f:
+        data = json.load(f)
+    print(data["contracts"].get(name, ""))
+except Exception:
+    print("")
+PY
+}
+
+mark_initialized() {
+  python3 - "$INIT_FILE" "$1" "$2" <<'PY'
+import datetime
+import json
+import sys
+
+init_file, name, contract_id = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(init_file, encoding="utf-8") as f:
+    data = json.load(f)
+data["contracts"][name] = contract_id
+data["last_updated"] = datetime.datetime.utcnow().isoformat()
+with open(init_file, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+PY
+}
+
 initialize_contract() {
   local NAME="$1"
   shift
   local CONTRACT_ID
   CONTRACT_ID=$(read_contract "$NAME")
-  if [ -z "$CONTRACT_ID" ] || [ "$CONTRACT_ID" = "null" ]; then
+  if [ -z "$CONTRACT_ID" ] || [ "$CONTRACT_ID" = "null" ] || [ "$CONTRACT_ID" = "None" ]; then
     echo "[Error] Missing contract ID for $NAME in $DEPLOY_FILE" >&2
     MISSING=$((MISSING + 1))
     return 0
   fi
+  # Checkpoint/resume: skip only when this exact contract ID already
+  # initialized, so a redeployed contract is never wrongly skipped.
+  local DONE_ID
+  DONE_ID=$(read_initialized "$NAME")
+  if [ "$DONE_ID" = "$CONTRACT_ID" ]; then
+    echo "[Skip] $NAME already initialized: $CONTRACT_ID"
+    SKIPPED=$((SKIPPED + 1))
+    return 0
+  fi
   echo "[Init] Initializing $NAME..."
-  call_contract "$CONTRACT_ID" initialize "$@"
+  if ! call_contract "$CONTRACT_ID" initialize "$@"; then
+    echo "[Error] Initialization failed for $NAME ($CONTRACT_ID)" >&2
+    FAILED_INIT_CONTRACTS+=("$NAME")
+    return 0
+  fi
+  mark_initialized "$NAME" "$CONTRACT_ID"
 }
 
 GOV_TOKEN_ID=$(read_contract governance_token)
@@ -221,8 +278,24 @@ initialize_contract vesting_schedule --admin "$ADMIN_ADDRESS"
 initialize_contract whitelist_registry --admin "$ADMIN_ADDRESS"
 
 echo ""
+echo "=============================================="
+echo "  Initialization summary"
+echo "  Initialized this run: $INITIALIZED"
+echo "  Skipped (checkpoint, already initialized): $SKIPPED"
+echo "  Missing from deployment file: $MISSING"
+if [ "${#FAILED_INIT_CONTRACTS[@]}" -gt 0 ]; then
+  echo "  FAILED (${#FAILED_INIT_CONTRACTS[@]}): ${FAILED_INIT_CONTRACTS[*]}"
+else
+  echo "  Failed: 0"
+fi
+echo "  Checkpoint saved to: $INIT_FILE"
+echo "=============================================="
 if [ "$MISSING" -gt 0 ]; then
   echo "[Error] $MISSING contract(s) missing from deployment file" >&2
+  exit 1
+fi
+if [ "${#FAILED_INIT_CONTRACTS[@]}" -gt 0 ]; then
+  echo "[Error] ${#FAILED_INIT_CONTRACTS[@]} contract(s) failed to initialize; re-run the workflow to resume from the checkpoint" >&2
   exit 1
 fi
 echo "=============================================="
