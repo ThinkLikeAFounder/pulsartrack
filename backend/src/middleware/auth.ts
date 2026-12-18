@@ -4,10 +4,12 @@ import crypto from "crypto";
 import { RateLimiterRedis } from "rate-limiter-flexible";
 import type Redis from "ioredis";
 import redisClient from "../config/redis";
-import { createJwt, decodeJwt, TOKEN_EXPIRY } from "../lib/jwt";
+import { createJwt, decodeJwt, TOKEN_EXPIRY, REFRESH_TOKEN_EXPIRY } from "../lib/jwt";
 import { errorMessage } from "../lib/errors";
+import { logger } from "../lib/logger";
 const NONCE_TTL_SECONDS = 300; // 5 minutes
 const NONCE_KEY_PREFIX = "nonce:";
+const REFRESH_KEY_PREFIX = "refresh:";
 
 async function getChallenge(req: Request, res: Response): Promise<void> {
   const address = req.query.address as string;
@@ -67,6 +69,59 @@ export async function verifySignature(
 
   await redisClient.del(key);
   const token = createJwt({ sub: address });
+  const refreshToken = createJwt(
+    { sub: address, token_use: "refresh" },
+    REFRESH_TOKEN_EXPIRY,
+  );
+  const refreshHash = crypto
+    .createHash("sha256")
+    .update(refreshToken)
+    .digest("hex");
+  await redisClient.set(
+    `${REFRESH_KEY_PREFIX}${refreshHash}`,
+    address,
+    "EX",
+    REFRESH_TOKEN_EXPIRY,
+  );
+  res.json({
+    token,
+    refreshToken,
+    expiresIn: TOKEN_EXPIRY,
+    refreshExpiresIn: REFRESH_TOKEN_EXPIRY,
+  });
+}
+
+async function refreshAuth(req: Request, res: Response): Promise<void> {
+  const { refreshToken } = req.body;
+  if (!refreshToken || typeof refreshToken !== "string") {
+    res.status(400).json({ error: "Missing refresh token" });
+    return;
+  }
+
+  let payload;
+  try {
+    payload = decodeJwt(refreshToken);
+  } catch (err) {
+    res.status(401).json({ error: errorMessage(err) });
+    return;
+  }
+
+  if (payload.token_use !== "refresh" || !payload.sub) {
+    res.status(401).json({ error: "Invalid refresh token" });
+    return;
+  }
+
+  const refreshHash = crypto
+    .createHash("sha256")
+    .update(refreshToken)
+    .digest("hex");
+  const storedAddress = await redisClient.get(`${REFRESH_KEY_PREFIX}${refreshHash}`);
+  if (!storedAddress || storedAddress !== payload.sub) {
+    res.status(401).json({ error: "Invalid refresh token" });
+    return;
+  }
+
+  const token = createJwt({ sub: payload.sub });
   res.json({ token, expiresIn: TOKEN_EXPIRY });
 }
 
@@ -83,6 +138,10 @@ export function requireAuth(
 
   try {
     const payload = decodeJwt(authHeader.slice(7));
+    if (payload.token_use === "refresh") {
+      res.status(401).json({ error: "Invalid token" });
+      return;
+    }
     req.stellarAddress = payload.sub;
     next();
   } catch (err) {
@@ -113,6 +172,7 @@ export function getAuthedAddress(
 export const authRouter = Router();
 authRouter.get("/challenge", getChallenge);
 authRouter.post("/verify", verifySignature);
+authRouter.post("/refresh", refreshAuth);
 
 /**
  * Redis-backed rate limiters
@@ -225,11 +285,11 @@ export function rateLimitWrite() {
  */
 export function errorHandler(
   err: Error,
-  req: Request,
+  _req: Request,
   res: Response,
   _next: NextFunction,
 ): void {
-  req.log?.error(err, "Internal server error");
+  logger.error({ err }, "Internal server error");
   const response: Record<string, string> = { error: "Internal server error" };
   if (process.env.NODE_ENV === "development") {
     response.message = errorMessage(err);

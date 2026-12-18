@@ -50,6 +50,19 @@ app.set('json replacer', (_key: string, value: unknown) =>
     typeof value === 'bigint' ? value.toString() : value
 );
 
+// API versioning policy:
+// - All new clients must call /api/v1.
+// - The unversioned /api mount is a backward-compatible alias kept during the
+//   migration window and will be removed one minor release after the next
+//   breaking API change ships under /api/v2.
+// - Breaking changes ship as a new version segment (/api/v2, ...) alongside the
+//   old one; old versions are supported for at least one minor release after
+//   the replacement is published so clients can migrate without a hard cutover.
+// - Clients migrate by switching the path prefix; request/response shapes
+//   within a version are stable.
+app.use('/api/v1', apiRoutes);
+// Deprecated alias — prefer /api/v1. Same router, no redirect, so existing
+// clients keep working unchanged during the migration window.
 app.use('/api', apiRoutes);
 
 app.use((_req, res) => {
