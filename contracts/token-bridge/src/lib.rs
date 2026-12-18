@@ -40,9 +40,18 @@ pub enum DataKey {
     DepositCounter,
     BridgeFeesBps,
     SupportedChain(String),
+    SupportedChainById(u32),
     DailyVolume(String, u64), // (chain, day_number) -> tracks daily volume per chain
     Deposit(u64),
     RelayerAddress,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub enum BridgeError {
+    Unauthorized,
+    ChainNotFound,
+    InvalidLimit,
 }
 
 const INSTANCE_LIFETIME_THRESHOLD: u32 = 17_280;
@@ -94,6 +103,57 @@ impl TokenBridgeContract {
             PERSISTENT_LIFETIME_THRESHOLD,
             PERSISTENT_BUMP_AMOUNT,
         );
+    }
+
+    pub fn remove_supported_chain(
+        env: Env,
+        admin: Address,
+        chain_id: u32,
+    ) -> Result<(), BridgeError> {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        admin.require_auth();
+        let stored_admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        if admin != stored_admin {
+            return Err(BridgeError::Unauthorized);
+        }
+        let key = DataKey::SupportedChainById(chain_id);
+        if !env.storage().persistent().has(&key) {
+            return Err(BridgeError::ChainNotFound);
+        }
+        env.storage().persistent().remove(&key);
+        Ok(())
+    }
+
+    pub fn update_chain_limit(
+        env: Env,
+        admin: Address,
+        chain_id: u32,
+        new_max_daily_limit: i128,
+    ) -> Result<(), BridgeError> {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        admin.require_auth();
+        let stored_admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        if admin != stored_admin {
+            return Err(BridgeError::Unauthorized);
+        }
+        if new_max_daily_limit <= 0 {
+            return Err(BridgeError::InvalidLimit);
+        }
+        let key = DataKey::SupportedChainById(chain_id);
+        if !env.storage().persistent().has(&key) {
+            return Err(BridgeError::ChainNotFound);
+        }
+        env.storage().persistent().set(&key, &new_max_daily_limit);
+        env.storage().persistent().extend_ttl(
+            &key,
+            PERSISTENT_LIFETIME_THRESHOLD,
+            PERSISTENT_BUMP_AMOUNT,
+        );
+        Ok(())
     }
 
     pub fn deposit_for_bridge(
