@@ -2,7 +2,7 @@
 //! Automated revenue distribution and settlement for the PulsarTrack ecosystem on Stellar.
 
 #![no_std]
-use pulsar_common_fees::{calculate_fee_bps, checked_add};
+use pulsar_common_fees::{calculate_fee_bps_checked, checked_add};
 use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, token, Address, Env};
 
 #[contracttype]
@@ -123,9 +123,9 @@ impl RevenueSettlementContract {
 
         let mut pool: RevenuePool = env.storage().instance().get(&DataKey::RevenuePool).unwrap();
 
-        let platform_fee = calculate_fee_bps(amount, pool.platform_pct);
-        let treasury_fee = calculate_fee_bps(amount, pool.treasury_pct);
-        let burn_fee = calculate_fee_bps(amount, pool.burn_pct);
+        let platform_fee = calculate_fee_bps_checked(amount, pool.platform_pct);
+        let treasury_fee = calculate_fee_bps_checked(amount, pool.treasury_pct);
+        let burn_fee = calculate_fee_bps_checked(amount, pool.burn_pct);
         let publisher_amount = amount - platform_fee - treasury_fee - burn_fee;
 
         // Any rounding dust (1-3 stroops per tx) from integer division is captured

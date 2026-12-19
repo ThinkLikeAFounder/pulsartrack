@@ -294,3 +294,22 @@ fn test_purchase_license_blocked_when_paused() {
     let buyer = Address::generate(&env);
     c.purchase_license(&buyer, &1u64, &None);
 }
+
+#[test]
+#[should_panic(expected = "fee calculation rounds to zero")]
+fn test_purchase_license_rejects_price_below_fee_threshold() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, _, _, _) = setup(&env);
+    let creator = Address::generate(&env);
+    let buyer = Address::generate(&env);
+    let listing_id = c.create_listing(
+        &creator,
+        &s(&env, "QmTinyPrice"),
+        &s(&env, "Tiny Banner"),
+        &s(&env, "Price too small to produce a fee"),
+        &1i128,
+        &LicenseType::OneTime,
+    );
+    c.purchase_license(&buyer, &listing_id, &None);
+}

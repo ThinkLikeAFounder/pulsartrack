@@ -138,6 +138,17 @@ fn test_record_revenue_fee_split() {
 }
 
 #[test]
+#[should_panic(expected = "fee calculation rounds to zero")]
+fn test_record_revenue_rejects_amount_below_fee_threshold() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin, _, _, _, _) = setup(&env);
+    let publisher = Address::generate(&env);
+
+    client.record_revenue(&admin, &1u64, &1i128, &publisher);
+}
+
+#[test]
 fn test_record_revenue_accumulates() {
     let env = Env::default();
     env.mock_all_auths();

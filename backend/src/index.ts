@@ -9,6 +9,10 @@ import redisClient from "./config/redis";
 import { validateSimulationAccount } from "./services/soroban-client";
 import { startEventIndexer, stopEventIndexer } from "./services/event-indexer";
 import { startAuctionSettler, stopAuctionSettler } from "./services/auction-settler";
+import {
+  startGovernanceProposalResolver,
+  stopGovernanceProposalResolver,
+} from "./services/governance-proposal-resolver";
 import { EnvValidationError, loadEnv } from "./config/env";
 import { logger } from "./lib/logger";
 import { runMigrations } from "./db/migrate";
@@ -22,6 +26,7 @@ setupWebSocketServer(server);
 async function closeResources() {
   stopEventIndexer();
   stopAuctionSettler();
+  stopGovernanceProposalResolver();
 
   try {
     await prisma.$disconnect();
@@ -138,6 +143,8 @@ async function start() {
     startEventIndexer();
     // Settle ended auctions (winner / winning bid) in the background.
     startAuctionSettler();
+    // Resolve proposals whose voting period has ended.
+    startGovernanceProposalResolver();
   });
 }
 
