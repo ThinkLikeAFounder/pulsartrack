@@ -42,6 +42,7 @@ export function useContractCall() {
       queryClient.invalidateQueries({ queryKey: ["publisher_auctions"] });
       queryClient.invalidateQueries({ queryKey: ["open_auctions"] });
       queryClient.invalidateQueries({ queryKey: ["governance_proposals"] });
+      queryClient.invalidateQueries({ queryKey: ["governance_vote_history"] });
     },
   });
 }
@@ -162,6 +163,13 @@ export interface GovernanceProposal {
   end_time?: bigint | number;
   is_active?: boolean;
   [key: string]: unknown;
+}
+
+export interface GovernanceVoteHistoryEntry {
+  proposalId: number;
+  choice: "For" | "Against" | "Abstain";
+  power: bigint | number;
+  votedAt: bigint | number;
 }
 
 export interface PublisherAuction {
@@ -468,6 +476,75 @@ export function useGovernanceProposals(
       return proposals.sort((a, b) => Number(b.id) - Number(a.id));
     },
     enabled: enabled && (proposalCount ?? 0) > 0,
+  });
+}
+
+function normalizeVoteChoice(
+  value: unknown,
+): GovernanceVoteHistoryEntry["choice"] | undefined {
+  if (typeof value === "string") {
+    if (value === "For" || value === "Against" || value === "Abstain") {
+      return value;
+    }
+    return undefined;
+  }
+
+  if (isRecord(value)) {
+    const choice = Object.keys(value)[0];
+    if (choice === "For" || choice === "Against" || choice === "Abstain") {
+      return choice;
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * Hook to get the connected wallet's on-chain voting history.
+ */
+export function useVoteHistory(
+  voterAddress: string,
+  proposalCount: number | undefined,
+  enabled = true,
+) {
+  return useQuery<GovernanceVoteHistoryEntry[]>({
+    queryKey: ["governance_vote_history", voterAddress, proposalCount],
+    queryFn: async () => {
+      if (!proposalCount) return [];
+
+      const entries = await Promise.all(
+        Array.from({ length: proposalCount }, (_, index) => {
+          const proposalId = index + 1;
+          return callReadOnly<unknown>({
+            contractId: CONTRACT_IDS.GOVERNANCE_DAO,
+            method: "get_vote",
+            args: [u64ToScVal(proposalId), addressToScVal(voterAddress)],
+          }).then((vote) => {
+            if (!isRecord(vote)) return null;
+
+            const choice = normalizeVoteChoice(vote.choice);
+            const power = toBigintOrNumber(vote.power);
+            const votedAt = toBigintOrNumber(vote.voted_at);
+            if (!choice || power === undefined || votedAt === undefined) {
+              return null;
+            }
+
+            return { proposalId, choice, power, votedAt };
+          });
+        }),
+      );
+
+      return entries
+        .filter(
+          (entry): entry is GovernanceVoteHistoryEntry => entry !== null,
+        )
+        .sort((a, b) => b.proposalId - a.proposalId);
+    },
+    enabled:
+      enabled &&
+      !!voterAddress &&
+      proposalCount !== undefined &&
+      CONTRACT_IDS.GOVERNANCE_DAO !== "",
   });
 }
 

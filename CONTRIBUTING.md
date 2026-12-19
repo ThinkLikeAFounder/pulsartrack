@@ -101,6 +101,55 @@ Example: `fix/wallet-connection-timeout`
    git commit -m "fix: description of what was fixed"
    ```
 
+### Signing Commits
+
+The `main` branch requires cryptographically signed commits. Configure signing
+before your first contribution:
+
+#### SSH signing (recommended for GitHub users)
+
+1. Use an existing SSH key or generate one:
+
+   ```bash
+   ssh-keygen -t ed25519 -C "your_email@example.com"
+   ```
+
+2. Add the public key (`~/.ssh/id_ed25519.pub`) to GitHub as a signing key.
+3. Configure Git:
+
+   ```bash
+   git config --global gpg.format ssh
+   git config --global user.signingkey ~/.ssh/id_ed25519.pub
+   git config --global commit.gpgsign true
+   ```
+
+#### GPG signing
+
+1. Generate a key if needed:
+
+   ```bash
+   gpg --full-generate-key
+   ```
+
+2. Find its key ID:
+
+   ```bash
+   gpg --list-secret-keys --keyid-format=long
+   ```
+
+3. Configure Git with the key ID:
+
+   ```bash
+   git config --global user.signingkey <KEY_ID>
+   git config --global commit.gpgsign true
+   ```
+
+4. Add the public key to GitHub under **Settings > SSH and GPG keys**.
+
+Verify a commit with `git verify-commit HEAD`. If GitHub reports an
+"Unverified" commit, confirm that the signing key is associated with the email
+address on your Git commits.
+
 ### Commit Message Guidelines
 
 Follow the conventional commits format:

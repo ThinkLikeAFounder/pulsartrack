@@ -34,6 +34,113 @@ We take all security reports seriously and commit to the following timelines:
 - **Triage & Initial Assessment:** Within 7 days of acknowledgment.
 - **Resolution & Patch:** We aim to release a patch or mitigation for critical vulnerabilities within 14 days, though complex issues affecting smart contracts may take longer due to required testing and auditing.
 
+## Secret Rotation
+
+Treat the following values as secrets. Generate replacements with an approved
+password manager or cryptographic tool, store them in the deployment secret
+manager, and never paste them into issue comments, chat, or source control.
+
+### `JWT_SECRET`
+
+The current backend accepts one signing secret. Rotating it invalidates every
+existing JWT immediately, so users will be asked to authenticate again. There
+is no dual-secret grace period in the current implementation.
+
+1. Announce a short maintenance window and warn users that active sessions will
+   end.
+2. Generate a new high-entropy secret (at least 32 random bytes).
+3. Update `JWT_SECRET` in the deployment secret manager.
+4. Restart the backend with a rolling deploy. Verify login, token issuance, and
+   protected API requests.
+5. Confirm that old tokens are rejected and monitor authentication failures.
+
+Do not add a second secret to the deployment configuration without first
+adding backend support for validating old and new secrets during a grace
+period.
+
+### Database password (`DB_PASSWORD` / `POSTGRES_PASSWORD`)
+
+The backend calls this value `DB_PASSWORD`; the compose files expose it as
+`POSTGRES_PASSWORD`. Rotate it without interrupting database availability:
+
+1. Generate a replacement password and keep the old password available for the
+   transition.
+2. Connect to the database through the existing password and change the role:
+
+   ```bash
+   docker compose exec db psql -U pulsartrack -d pulsartrack
+   # At the psql prompt:
+   \password pulsartrack
+   ```
+
+   Enter the replacement password twice. The database remains available while
+   this changes the role credential.
+3. Update `DB_PASSWORD` (or `POSTGRES_PASSWORD` in compose deployments) in the
+   deployment secret manager and restart only backend instances. Existing
+   backend connections can fail during the restart; the backend should reconnect
+   with the new credential.
+4. Verify migrations, reads, and writes, then remove the old password from any
+   local shell history or temporary secret store.
+
+If the database is managed outside Docker, use the provider's password rotation
+workflow and keep the old credential valid until all backend instances have
+restarted.
+
+### `REDIS_PASSWORD`
+
+Redis supports a short dual-password grace period. Use the old password for the
+first command, then update the deployment secret and restart backend instances:
+
+```bash
+docker compose exec \
+  -e OLD_REDIS_PASSWORD="$OLD_REDIS_PASSWORD" \
+  -e NEW_REDIS_PASSWORD="$NEW_REDIS_PASSWORD" \
+  redis sh -c \
+  'REDISCLI_AUTH="$OLD_REDIS_PASSWORD" redis-cli ACL SETUSER default resetpass \
+   ">$OLD_REDIS_PASSWORD" ">$NEW_REDIS_PASSWORD"'
+```
+
+1. Set both old and new passwords in Redis as shown above.
+2. Update `REDIS_PASSWORD` in the deployment secret manager.
+3. Restart backend instances so they connect with the new password. Existing
+   Redis connections can continue using the old password during this step.
+4. Verify cache reads/writes and rate limiting.
+5. Remove the old password:
+
+   ```bash
+   docker compose exec \
+     -e NEW_REDIS_PASSWORD="$NEW_REDIS_PASSWORD" \
+     redis sh -c \
+     'REDISCLI_AUTH="$NEW_REDIS_PASSWORD" redis-cli ACL SETUSER default resetpass \
+      ">$NEW_REDIS_PASSWORD"'
+   ```
+
+The compose command will use the new password when the Redis container is
+recreated. Do not remove the old password until every backend instance has
+restarted successfully.
+
+### Deployer key (`STELLAR_DEPLOYER_SECRET`)
+
+This key is used by GitHub Actions to deploy and initialize testnet contracts.
+It is not a user login credential, but it may retain contract-admin authority.
+Routine rotation therefore requires both GitHub secret replacement and an
+admin transfer.
+
+1. Generate and fund a new testnet identity on an approved secure workstation.
+2. For every deployed admin-bearing contract, propose the new address from the
+   old identity and accept it from the new identity. Record each contract ID,
+   old admin, new admin, transaction hash, and result.
+3. Update the repository's `STELLAR_DEPLOYER_SECRET` GitHub Actions secret.
+   Keep the old secret available only until the admin transfer and a test deploy
+   succeed.
+4. Run the testnet deployment workflow and verify a dry-run or non-destructive
+   operation with the new identity.
+5. Remove the old identity from secure local storage and revoke its access from
+   any other systems.
+
+If the key is suspected of compromise, follow
+[the deployer-key incident runbook](INCIDENT_RESPONSE.md) instead.
+
 ## Scope
 
 ### In Scope
