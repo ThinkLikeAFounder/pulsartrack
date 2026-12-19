@@ -10,6 +10,7 @@ import {
   useGovernanceProposals,
   useCastVote,
   useCreateProposal,
+  useVoteHistory,
 } from '@/hooks/useContract';
 import { useToast } from '@/contexts/ToastContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -35,9 +36,18 @@ export default function GovernancePage() {
     address || '',
     isConnected,
   );
-  const { data: proposalCount } = useProposalCount(isConnected);
+  const {
+    data: proposalCount,
+    isLoading: proposalCountLoading,
+    error: proposalCountError,
+  } = useProposalCount(isConnected);
   const { data: proposals, isLoading: proposalsLoading } =
     useGovernanceProposals(proposalCount, isConnected);
+  const {
+    data: voteHistory,
+    isLoading: voteHistoryLoading,
+    error: voteHistoryError,
+  } = useVoteHistory(address || '', proposalCount, isConnected);
   const { success, error: toastError } = useToast();
   const { castVote, isPending: voteLoading } = useCastVote();
   const { createProposal } = useCreateProposal();
@@ -202,10 +212,54 @@ export default function GovernancePage() {
               <h2 className="text-lg font-semibold text-gray-900 mb-4">
                 My Voting History
               </h2>
-              <div className="text-center py-12 text-gray-500">
-                <Vote className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                <p>You have not voted on any proposals yet.</p>
-              </div>
+              {voteHistoryLoading || proposalCountLoading ? (
+                <div className="text-center py-12 text-gray-500">
+                  <p>Loading your voting history...</p>
+                </div>
+              ) : voteHistoryError || proposalCountError ? (
+                <div className="text-center py-12 text-red-600">
+                  <p>Unable to load your voting history. Please try again.</p>
+                </div>
+              ) : voteHistory && voteHistory.length > 0 ? (
+                <div className="space-y-3">
+                  {voteHistory.map((vote) => {
+                    const proposal = normalizedProposals.find(
+                      ({ proposal_id }) =>
+                        proposal_id === BigInt(vote.proposalId),
+                    );
+                    const votedAt = Number(vote.votedAt);
+                    const votedAtLabel =
+                      votedAt > 0
+                        ? new Date(votedAt * 1000).toLocaleString()
+                        : 'Unknown date';
+
+                    return (
+                      <div
+                        key={vote.proposalId}
+                        className="border border-gray-200 rounded-lg p-4"
+                      >
+                        <div className="flex items-center justify-between gap-4">
+                          <div>
+                            <p className="font-medium text-gray-900">
+                              {proposal?.title ||
+                                `Proposal #${vote.proposalId}`}
+                            </p>
+                            <p className="text-sm text-gray-500 mt-1">
+                              Voted {vote.choice} with {vote.power.toString()} voting power
+                            </p>
+                          </div>
+                          <p className="text-sm text-gray-500">{votedAtLabel}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-12 text-gray-500">
+                  <Vote className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                  <p>You have not voted on any proposals yet.</p>
+                </div>
+              )}
             </div>
           )}
         </div>
