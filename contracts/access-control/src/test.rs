@@ -62,10 +62,10 @@ fn test_lower_rank_cannot_demote_higher_rank() {
     let (c, super_admin) = setup(&env);
     let moderator = Address::generate(&env);
     let target = Address::generate(&env);
+    c.grant_role(&super_admin, &target, &Role::Admin);
     c.grant_role(&super_admin, &moderator, &Role::Moderator);
-    c.grant_role(&super_admin, &target, &Role::SuperAdmin);
 
-    // A moderator cannot rewrite a SuperAdmin as an Operator.
+    // A moderator cannot rewrite an Admin as an Operator.
     c.grant_role(&moderator, &target, &Role::Operator);
 }
 
