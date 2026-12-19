@@ -86,6 +86,13 @@ impl AccessControlContract {
         }
 
         let _ttl_key = DataKey::Role(account.clone());
+        if let Some(target_role) = env.storage().persistent().get::<DataKey, Role>(&_ttl_key) {
+            // A lower-ranked caller must not use grant_role to demote or
+            // otherwise rewrite an account at their own rank or above.
+            if role_rank(&caller_role) <= role_rank(&target_role) {
+                panic!("cannot change a role equal to or higher than your own");
+            }
+        }
         env.storage().persistent().set(&_ttl_key, &role);
         env.storage().persistent().extend_ttl(
             &_ttl_key,
