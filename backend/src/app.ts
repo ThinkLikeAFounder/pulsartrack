@@ -43,7 +43,9 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(express.json({ limit: '10mb' }));
+// Keep the default parser deliberately small. Routes that accept a genuinely
+// large payload must opt in locally, after auditing their validation needs.
+app.use(express.json({ limit: '100kb' }));
 
 // Safely serialize BigInt values as strings to avoid precision loss
 app.set('json replacer', (_key: string, value: unknown) =>
