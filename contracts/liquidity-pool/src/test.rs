@@ -619,3 +619,16 @@ fn test_borrow_at_exactly_per_tx_cap() {
     let pool = c.get_pool_state();
     assert_eq!(pool.total_borrowed, 125_000);
 }
+
+#[test]
+#[should_panic(expected = "fee calculation rounds to zero")]
+fn test_borrow_rejects_pool_liquidity_below_fee_threshold() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, _, _, token) = setup(&env);
+    let provider = Address::generate(&env);
+    let borrower = Address::generate(&env);
+    mint(&env, &token, &provider, 1_000_000);
+    c.deposit(&provider, &1i128);
+    c.borrow(&borrower, &1u64, &1i128, &86_400u64);
+}

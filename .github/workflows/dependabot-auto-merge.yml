@@ -1,0 +1,33 @@
+name: Disable auto-merge for Dependabot
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, auto_merge_enabled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  disable-auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disable auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          pr_id=$(gh pr view "$PR_URL" --json id --jq .id)
+          auto_merge=$(gh api graphql \
+            -f query='query($id: ID!) { node(id: $id) { ... on PullRequest { autoMergeRequest { createdAt } } } }' \
+            -F id="$pr_id" \
+            --jq '.data.node.autoMergeRequest')
+          if [ "$auto_merge" != "null" ] && [ -n "$auto_merge" ]; then
+            gh api graphql \
+              -f query='mutation($id: ID!) { disablePullRequestAutoMerge(input: { pullRequestId: $id }) { pullRequest { id } } }' \
+              -F id="$pr_id" > /dev/null
+            echo "Disabled auto-merge for $PR_URL"
+          else
+            echo "Auto-merge is not enabled for $PR_URL"
+          fi

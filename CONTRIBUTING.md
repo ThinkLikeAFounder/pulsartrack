@@ -218,7 +218,24 @@ they can be slow and flaky.
 - No merge conflicts
 
 No human approval is currently required by branch protection. Once the three
-required checks pass, the PR will be automatically merged.
+required checks pass, the PR will be automatically merged. Dependabot dependency
+PRs are excluded from auto-merge: a workflow disables auto-merge for them so a
+maintainer must review and merge dependency updates manually.
+
+### Troubleshooting CI Failures
+
+If a required check fails for a reason unrelated to your change (a flaky test,
+or a transient network/timeout error in CI):
+
+1. Check the failed job's logs to confirm the failure is unrelated to your changes.
+2. Contributors without write access cannot re-run workflows themselves. Comment
+   on the pull request describing the failure and ask a maintainer to re-run it.
+3. Maintainers can open the failed workflow run in the Actions tab and use
+   **Re-run failed jobs** (or **Re-run all jobs**).
+4. If the same unrelated failure happens again, mention it on the pull request
+   so maintainers can track or investigate the flaky test.
+
+Do not rewrite unrelated code or push empty commits solely to retrigger CI.
 
 ### After Your PR is Merged
 

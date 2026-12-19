@@ -2,7 +2,7 @@
 //! A marketplace for buying, selling and licensing ad creatives on Stellar.
 
 #![no_std]
-use pulsar_common_fees::calculate_fee_bps;
+use pulsar_common_fees::calculate_fee_bps_checked;
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short, token, Address, Env, String,
 };
@@ -217,7 +217,7 @@ impl CreativeMarketplaceContract {
             .instance()
             .get(&DataKey::PlatformFeeBps)
             .unwrap_or(250);
-        let fee = calculate_fee_bps(listing.price, fee_bps);
+        let fee = calculate_fee_bps_checked(listing.price, fee_bps);
         let creator_amount = listing.price - fee;
 
         let token_addr: Address = env
