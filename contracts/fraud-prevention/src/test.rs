@@ -1,8 +1,8 @@
 #![cfg(test)]
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger},
-    Address, BytesN, Env,
+    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
+    Address, BytesN, Env, IntoVal,
 };
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -392,6 +392,34 @@ fn test_verification_stats_updated() {
     assert_eq!(stats.total_views, 1);
     assert_eq!(stats.verified_views, 1);
     assert_eq!(stats.rejected_views, 0);
+}
+
+#[test]
+#[should_panic]
+fn test_verify_view_rejects_wrong_authorizer() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (client, admin) = setup(&env);
+    let publisher = Address::generate(&env);
+    let viewer = Address::generate(&env);
+    let lifecycle = Address::generate(&env);
+    let network = Address::generate(&env);
+    let vault = Address::generate(&env);
+    client.set_dependent_contracts(&admin, &lifecycle, &network, &vault);
+
+    let args = (1u64, publisher.clone(), viewer.clone(), None::<BytesN<32>>).into_val(&env);
+    let auth = MockAuth {
+        address: &viewer,
+        invoke: &MockAuthInvoke {
+            contract: &client.address,
+            fn_name: "verify_view",
+            args,
+            sub_invokes: &[],
+        },
+    };
+    client
+        .mock_auths(&[auth])
+        .verify_view(&1u64, &publisher, &viewer, &None);
 }
 
 // ─── read-only ───────────────────────────────────────────────────────────────

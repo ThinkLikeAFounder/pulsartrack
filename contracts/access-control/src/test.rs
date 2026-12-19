@@ -55,6 +55,21 @@ fn test_grant_role_cannot_grant_equal() {
 }
 
 #[test]
+#[should_panic(expected = "cannot change a role equal to or higher than your own")]
+fn test_lower_rank_cannot_demote_higher_rank() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, super_admin) = setup(&env);
+    let moderator = Address::generate(&env);
+    let target = Address::generate(&env);
+    c.grant_role(&super_admin, &moderator, &Role::Moderator);
+    c.grant_role(&super_admin, &target, &Role::SuperAdmin);
+
+    // A moderator cannot rewrite a SuperAdmin as an Operator.
+    c.grant_role(&moderator, &target, &Role::Operator);
+}
+
+#[test]
 fn test_revoke_role_lower_rank() {
     let env = Env::default();
     env.mock_all_auths();

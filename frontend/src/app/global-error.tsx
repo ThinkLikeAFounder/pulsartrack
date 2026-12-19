@@ -51,11 +51,12 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             return to the home screen.
           </p>
 
-          {error.message && (
+          {/* Raw messages can leak internals, so only show them in development. */}
+          {process.env.NODE_ENV === "development" && error.message ? (
             <p className="text-xs font-mono text-red-500 bg-red-50 dark:bg-red-900/20 dark:text-red-400 p-2 rounded mb-6 truncate">
               {error.message}
             </p>
-          )}
+          ) : null}
 
           <div className="flex flex-col gap-3">
             <button
