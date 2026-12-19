@@ -17,7 +17,10 @@ import { errorMessage } from "../lib/errors";
 router.get("/health", async (_req: Request, res: Response) => {
   try {
     const checks = await runAllChecks();
-    const isOk = Object.values(checks).every((status) => status === "ok");
+    // Container liveness depends only on this service's own dependencies.
+    // soroban_rpc and horizon are third-party: they are reported for
+    // visibility but must not mark the container unhealthy (#1433).
+    const isOk = checks.database === "ok" && checks.redis === "ok";
 
     res.status(isOk ? 200 : 503).json({
       status: isOk ? "ok" : "error",

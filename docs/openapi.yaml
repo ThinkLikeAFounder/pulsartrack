@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: PulsarTrack Backend API
+  version: 0.1.0
+  description: >
+    Hand-written spec for the main backend routes. Request shapes follow the
+    validate() schemas in backend/src/routes. Not yet served by the backend.
+servers:
+  - url: http://localhost:3001
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: >
+        Returns 200 when the database and Redis are reachable. The Stellar
+        Horizon and Soroban RPC results are reported for visibility and do not
+        affect the status code (#1433).
+      responses:
+        "200":
+          description: Database and Redis are ok
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: Database or Redis is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /api/campaigns:
+    post:
+      summary: Create a campaign
+      description: >
+        Requires authentication. Send an Idempotency-Key header (max 128
+        characters) to make retries safe: a repeated key returns the original
+        campaign with 200 instead of creating a duplicate (#1434).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, contentId, budgetStroops, dailyBudgetStroops]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 200 }
+                contentId: { type: string, minLength: 1 }
+                budgetStroops: { type: integer, minimum: 1 }
+                dailyBudgetStroops: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: Campaign created
+        "200":
+          description: Repeated Idempotency-Key; the original campaign
+        "400":
+          description: Validation error, or dailyBudgetStroops exceeds budgetStroops
+        "401":
+          description: Not authenticated
+        "500":
+          description: Server error
+  /api/publishers/leaderboard:
+    get:
+      summary: Publisher leaderboard
+      description: >
+        Returns publishers ordered by the backend's ranking. On-chain reputation
+        is looked up per publisher with at most 5 concurrent RPC calls (#1435).
+        A failed lookup keeps the stored score.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publishers:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Publisher"
+        "500":
+          description: Server error
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Health:
+      type: object
+      properties:
+        status: { type: string, enum: [ok, error] }
+        checks:
+          type: object
+          properties:
+            database: { type: string, enum: [ok, error] }
+            redis: { type: string, enum: [ok, error] }
+            soroban_rpc: { type: string, enum: [ok, error] }
+            horizon: { type: string, enum: [ok, error] }
+        uptime: { type: number }
+        timestamp: { type: string, format: date-time }
+    Publisher:
+      type: object
+      properties:
+        address: { type: string }
+        displayName: { type: string }
+        tier: { type: string }
+        reputationScore: { type: number }
+        impressionsServed: { type: number }
+        earningsXlm: { type: string }
+        lastActivity: { type: string, format: date-time }
