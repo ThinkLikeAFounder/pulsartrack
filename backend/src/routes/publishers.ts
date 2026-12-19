@@ -6,6 +6,10 @@ import { requireAuth, rateLimitAccount, rateLimitWrite, getAuthedAddress } from 
 import { validate } from "../middleware/validate";
 import { errorCode, errorMessage } from "../lib/errors";
 import { stroopsToXlm } from "../lib/bigint";
+import { mapWithConcurrency } from "../lib/concurrency";
+
+/** Max Soroban RPC calls in flight for one leaderboard request (#1435). */
+const LEADERBOARD_RPC_CONCURRENCY = 5;
 
 const router = Router();
 
@@ -34,7 +38,7 @@ router.get(
       }));
 
       if (CONTRACT_IDS.PUBLISHER_REPUTATION) {
-        await Promise.all(result.map(async (publisher) => {
+        await mapWithConcurrency(result, LEADERBOARD_RPC_CONCURRENCY, async (publisher) => {
           try {
             const onChainScore = await callReadOnly<number>(
               CONTRACT_IDS.PUBLISHER_REPUTATION,
@@ -47,7 +51,7 @@ router.get(
           } catch {
             // On-chain enrichment is best-effort per publisher.
           }
-        }));
+        });
       }
 
       res.json({ publishers: result });

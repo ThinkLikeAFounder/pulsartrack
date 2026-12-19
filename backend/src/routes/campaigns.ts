@@ -84,13 +84,36 @@ router.post('/', requireAuth, rateLimitAccount(), rateLimitWrite(), validate({
       });
     }
 
-    const campaign = await campaignsRepo.create({
-      advertiser: address,
-      title,
-      contentId,
-      budgetStroops: BigInt(budgetStroops),
-      dailyBudgetStroops: BigInt(dailyBudgetStroops),
-    });
+    // #1434: a retry with the same Idempotency-Key returns the campaign the
+    // first request created instead of inserting a duplicate.
+    const rawKey = req.get('Idempotency-Key');
+    const idempotencyKey = rawKey?.trim() || undefined;
+    if (idempotencyKey && idempotencyKey.length > 128) {
+      return res.status(400).json({ error: 'Idempotency-Key must not exceed 128 characters' });
+    }
+    if (idempotencyKey) {
+      const existing = await campaignsRepo.findByIdempotencyKey(address, idempotencyKey);
+      if (existing) return res.status(200).json(existing);
+    }
+
+    let campaign;
+    try {
+      campaign = await campaignsRepo.create({
+        advertiser: address,
+        title,
+        contentId,
+        budgetStroops: BigInt(budgetStroops),
+        dailyBudgetStroops: BigInt(dailyBudgetStroops),
+        idempotencyKey,
+      });
+    } catch (createErr) {
+      // A concurrent retry won the unique index: return that campaign.
+      if (idempotencyKey && (createErr as { code?: string })?.code === 'P2002') {
+        const winner = await campaignsRepo.findByIdempotencyKey(address, idempotencyKey);
+        if (winner) return res.status(200).json(winner);
+      }
+      throw createErr;
+    }
 
     res.status(201).json(campaign);
   } catch (err) {

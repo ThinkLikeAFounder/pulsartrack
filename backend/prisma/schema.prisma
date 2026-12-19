@@ -23,9 +23,11 @@ model Campaign {
   expiresAt          DateTime? @map("expires_at") @db.Timestamptz()
   txHash             String?   @map("tx_hash") @db.VarChar(128)
   ledgerSequence     BigInt?   @map("ledger_sequence")
+  idempotencyKey     String?   @map("idempotency_key") @db.VarChar(128)
 
   @@index([advertiser])
   @@index([status])
+  @@unique([advertiser, idempotencyKey])
   @@map("campaigns")
 }
 

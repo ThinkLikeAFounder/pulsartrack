@@ -56,6 +56,12 @@ export async function getStats() {
   };
 }
 
+export async function findByIdempotencyKey(advertiser: string, idempotencyKey: string) {
+  return prisma.campaign.findUnique({
+    where: { advertiser_idempotencyKey: { advertiser, idempotencyKey } },
+  });
+}
+
 export async function create(data: Prisma.CampaignCreateInput) {
   return prisma.campaign.create({ data });
 }
