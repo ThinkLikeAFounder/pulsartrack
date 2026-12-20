@@ -5,7 +5,8 @@ on:
   schedule:
     - cron: "17 5 * * 1"
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   verify:
@@ -13,10 +14,17 @@ jobs:
     steps:
       - name: Check repository security settings
         env:
-          GH_TOKEN: ${{ github.token }}
+          # The security_and_analysis fields are restricted to repository
+          # administrators. Configure this as an organization/repository secret
+          # owned by an administrator before enabling the scheduled check.
+          GH_TOKEN: ${{ secrets.SECURITY_SETTINGS_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "SECURITY_SETTINGS_TOKEN is not configured; an administrator must add it before this check can run."
+            exit 1
+          fi
           settings="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.security_and_analysis')"
           echo "$settings"
           jq -e '

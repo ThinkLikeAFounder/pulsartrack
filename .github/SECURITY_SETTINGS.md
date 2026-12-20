@@ -34,3 +34,8 @@ The result should report `enabled` for `dependabot_security_updates`,
 After enabling the settings, rerun the command and record the result in the
 pull request for issues #1438 and #1439. No token, key, or security-setting
 value belongs in this repository.
+
+The scheduled workflow reads the settings with a secret named
+`SECURITY_SETTINGS_TOKEN`. An administrator must create that secret with a
+token that can read repository security settings. The workflow fails clearly
+when the secret is absent instead of reporting a misleading disabled state.
