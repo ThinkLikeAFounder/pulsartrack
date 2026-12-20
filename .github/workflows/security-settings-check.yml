@@ -1,0 +1,26 @@
+name: Repository security settings
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions: {}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check repository security settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          settings="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.security_and_analysis')"
+          echo "$settings"
+          jq -e '
+            .dependabot_security_updates.status == "enabled" and
+            .secret_scanning.status == "enabled" and
+            .secret_scanning_push_protection.status == "enabled"
+          ' <<<"$settings" >/dev/null
