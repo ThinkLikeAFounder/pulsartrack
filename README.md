@@ -15,6 +15,7 @@ PulsarTrack connects advertisers and publishers through **43 Soroban smart contr
 - [Architecture](#architecture)
 - [Smart Contracts](#smart-contracts-soroban)
 - [Quick Start](#quick-start)
+- [TLS certificates](#tls-certificates)
 - [Building & Deploying Contracts](#building--deploying-contracts)
 - [Running the Apps](#running-the-apps)
 - [Wallet Integration](#wallet-integration)
@@ -81,7 +82,10 @@ cd pulsartrack
 # 2. Copy the environment file
 cp .env.example .env
 
-# 3. Start all services (frontend, backend, PostgreSQL, Redis)
+# 3. Provide TLS certificates before starting nginx (see TLS certificates below)
+./scripts/generate-dev-certs.sh
+
+# 4. Start all services (frontend, backend, PostgreSQL, Redis, nginx)
 docker-compose up
 ```
 
@@ -150,6 +154,15 @@ cargo test                     # all contract unit + integration tests
 ```
 
 ---
+
+## TLS certificates
+
+The nginx reverse proxy terminates HTTPS on port 443. Certificates are deployment-specific secrets and are **not** committed to this repository. Before `docker-compose up`, place:
+
+- `nginx/ssl/fullchain.pem`
+- `nginx/ssl/privkey.pem`
+
+Production operators should supply real certificates (Let's Encrypt/certbot, or an internal CA). For local development only, `./scripts/generate-dev-certs.sh` writes a self-signed pair into `nginx/ssl/`. nginx will refuse to start if those files are missing. HTTP requests on port 80 are redirected to HTTPS, except `/health` on the localhost health-check server used by the container probe.
 
 ## Running the Apps
 
