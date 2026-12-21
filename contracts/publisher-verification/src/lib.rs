@@ -9,7 +9,7 @@ use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, E
 // ============================================================
 
 #[contracttype]
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum VerificationStatus {
     Pending,
     Verified,
