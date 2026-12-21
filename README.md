@@ -313,6 +313,16 @@ See [`SECURITY.md`](SECURITY.md) for responsible-disclosure guidelines.
 
 ---
 
+## Database Backups & Off-Host Retention
+
+The `db-backup` service in [`docker-compose.yml`](./docker-compose.yml) runs [`scripts/backup-db.sh`](./scripts/backup-db.sh) daily to dump and compress PostgreSQL backups into `./backups` and replicate them off-host:
+
+- **Local staging retention:** 30 days (`RETENTION_DAYS=30`), pruned automatically after each successful backup.
+- **Off-host S3-compatible storage:** Set `BACKUP_S3_BUCKET` (plus `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and optional `BACKUP_S3_ENDPOINT`). Configure a bucket lifecycle rule to retain daily backups for at least **90 days**.
+- **Off-host `rsync` target:** Alternatively set `BACKUP_REMOTE_DEST` (e.g. `backup@host:/srv/pulsartrack-backups/`) and enforce 90-day retention on the destination host.
+
+---
+
 ## Contributing
 
 We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for detailed guidelines on:
