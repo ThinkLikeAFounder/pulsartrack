@@ -46,7 +46,7 @@ pub enum DataKey {
     RelayerAddress,
 }
 
-#[contracttype]
+#[contracterror]
 #[derive(Clone, Debug, PartialEq)]
 pub enum BridgeError {
     Unauthorized,
