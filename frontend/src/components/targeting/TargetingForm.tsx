@@ -108,7 +108,7 @@ export function TargetingForm({ initial, onSave, isSaving }: TargetingFormProps)
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} className="space-y-5">
       <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 space-y-3">
         <h3 className="text-sm font-semibold text-gray-200">Geographic Targeting</h3>
         <SegmentGroup
