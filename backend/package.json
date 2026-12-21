@@ -10,6 +10,7 @@
     "test": "vitest --run",
     "test:coverage": "vitest --coverage",
     "test:watch": "vitest",
+    "backfill:event-projections": "ts-node src/scripts/backfill-event-projections.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0",
     "audit": "npm audit --audit-level=high"
