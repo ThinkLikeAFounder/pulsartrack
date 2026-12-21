@@ -98,11 +98,16 @@ async function poll() {
 
         if (result) {
           written++;
-          await projectEvent({
+          void projectEvent({
             event_type: result.event_type,
             event_data: result.event_data,
             tx_hash: result.tx_hash,
             ledger_sequence: ledgerSeq,
+          }).catch((err) => {
+            logger.warn(
+              { err: errorMessage(err), txHash: result.tx_hash },
+              "[EventIndexer] Event projection failed",
+            );
           });
         }
       }

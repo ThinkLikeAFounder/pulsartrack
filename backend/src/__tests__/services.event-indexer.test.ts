@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const { mockGetServer, mockCreate, mockGetLatestSequence } = vi.hoisted(() => ({
+const { mockGetServer, mockCreate, mockGetLatestSequence, mockProjectEvent } = vi.hoisted(() => ({
   mockGetServer: vi.fn(),
   mockCreate: vi.fn(),
   mockGetLatestSequence: vi.fn(),
+  mockProjectEvent: vi.fn(),
 }));
 
 vi.mock('../services/soroban-client', () => ({
@@ -23,6 +24,10 @@ vi.mock('../lib/logger', () => ({
   },
 }));
 
+vi.mock('../services/event-projector', () => ({
+  projectEvent: mockProjectEvent,
+}));
+
 import { startEventIndexer, stopEventIndexer } from '../services/event-indexer';
 
 describe('event-indexer', () => {
@@ -30,6 +35,7 @@ describe('event-indexer', () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     mockGetLatestSequence.mockResolvedValue(BigInt(0));
+    mockProjectEvent.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -96,7 +102,6 @@ describe('event-indexer', () => {
       // First poll writes both events
       mockCreate.mockResolvedValue({ id: '1' });
 
-      vi.useFakeTimers();
       startEventIndexer();
 
       // Wait for first poll to complete
@@ -202,6 +207,43 @@ describe('event-indexer', () => {
         event_index: 0, // Falls back to 0 when id format is invalid
       }));
 
+      stopEventIndexer();
+    });
+
+    it('does not block subsequent events in a batch when event projection fails or is slow', async () => {
+      const mockServer = {
+        getEvents: vi.fn().mockResolvedValue({
+          events: [
+            {
+              id: '0016010972359577600-0000000000',
+              txHash: 'tx-1',
+              ledger: 400,
+              contractId: { toString: () => 'CXYZ' },
+              topic: ['BidPlaced'],
+              value: { amount: 100 },
+            },
+            {
+              id: '0016010972359577600-0000000001',
+              txHash: 'tx-2',
+              ledger: 400,
+              contractId: { toString: () => 'CXYZ' },
+              topic: ['BidAccepted'],
+              value: { amount: 200 },
+            },
+          ],
+        }),
+      };
+      mockGetServer.mockReturnValue(mockServer);
+      mockCreate.mockResolvedValue({ id: '1', event_type: 'BidPlaced' });
+      mockProjectEvent.mockRejectedValueOnce(new Error('projection failure'));
+
+      startEventIndexer();
+
+      await vi.waitFor(() => {
+        expect(mockCreate).toHaveBeenCalledTimes(2);
+      }, { timeout: 1000 });
+
+      expect(mockProjectEvent).toHaveBeenCalledTimes(2);
       stopEventIndexer();
     });
   });

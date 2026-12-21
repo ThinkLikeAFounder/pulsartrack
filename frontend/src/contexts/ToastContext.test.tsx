@@ -47,7 +47,7 @@ describe('ToastProvider', () => {
     );
 
     fireEvent.click(screen.getByText('Trigger toast'));
-    fireEvent.click(screen.getByRole('button', { name: '✕' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss notification' }));
 
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(clearTimeoutSpy).toHaveBeenCalledTimes(1);

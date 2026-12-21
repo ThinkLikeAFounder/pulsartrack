@@ -30,7 +30,7 @@ export async function projectEvent(event: {
   tx_hash: string;
   ledger_sequence: number;
 }) {
-  const type = event.event_type.toLowerCase().replace(/[^a-z0-9]/g, "_");
+  const type = (event.event_type ?? "").toLowerCase().replace(/[^a-z0-9]/g, "_");
   const data = record(event.event_data);
   try {
     if (

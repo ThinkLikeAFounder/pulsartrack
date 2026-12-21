@@ -967,12 +967,12 @@ describe('useContract hooks', () => {
 
 const ADDR = 'GABC...123';
 const OTHER = 'GOTHER...456';
-const address = (v: string) => ({ _type: 'address', value: v });
-const u64 = (v: number) => ({ _type: 'u64', value: v });
-const u32 = (v: number) => ({ _type: 'u32', value: v });
-const str = (v: string) => ({ _type: 'string', value: v });
-const i128 = (v: bigint | number) => ({ _type: 'i128', value: v });
-const bool = (v: boolean) => ({ _type: 'bool', value: v });
+const address = (v: string) => ({ __type: 'address', value: v });
+const u64 = (v: number) => ({ __type: 'u64', value: v });
+const u32 = (v: number) => ({ __type: 'u32', value: v });
+const str = (v: string) => ({ __type: 'string', value: v });
+const i128 = (v: bigint | number) => ({ __type: 'i128', value: v });
+const bool = (v: boolean) => ({ __type: 'bool', value: v });
 
 type ReadCase = {
     name: string;
