@@ -22,7 +22,7 @@ export default defineConfig({
             NODE_ENV: 'test',
             DATABASE_URL: 'postgresql://pulsartrack:pulsartrack_dev_password@localhost:5432/pulsartrack_test',
             REDIS_URL: 'redis://localhost:6379',
-            JWT_SECRET: 'test-secret-key-12345',
+            JWT_SECRET: 'test-secret-key-12345-32-chars-min',
         },
     },
     resolve: {
