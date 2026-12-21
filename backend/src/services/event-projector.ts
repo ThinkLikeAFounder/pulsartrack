@@ -24,12 +24,15 @@ function integer(value: unknown, fallback = 0n) {
 }
 
 /** Projects known Soroban events into queryable domain tables. Unknown events remain in ledger_events. */
-export async function projectEvent(event: {
-  event_type: string;
-  event_data: unknown;
-  tx_hash: string;
-  ledger_sequence: number;
-}) {
+export async function projectEvent(
+  event: {
+    event_type: string;
+    event_data: unknown;
+    tx_hash: string;
+    ledger_sequence: number | bigint;
+  },
+  options: { throwOnError?: boolean } = {},
+) {
   const type = (event.event_type ?? "").toLowerCase().replace(/[^a-z0-9]/g, "_");
   const data = record(event.event_data);
   try {
@@ -126,5 +129,6 @@ export async function projectEvent(event: {
       { error, eventType: event.event_type, txHash: event.tx_hash },
       "Failed to project indexed event",
     );
+    if (options.throwOnError) throw error;
   }
 }

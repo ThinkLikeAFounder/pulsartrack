@@ -202,6 +202,28 @@ npm run dev
 Backend runs on **http://localhost:3001** with WebSocket streaming on
 **ws://localhost:3001/ws**.
 
+### Backfill historical event projections
+
+The live indexer projects events as they are first stored. On an environment
+that already has `ledger_events` rows from before event projection was deployed,
+run this one-off backfill after deploying the projector so those historical
+events also populate the structured read-side tables:
+
+```bash
+cd backend
+npm run backfill:event-projections
+```
+
+Run it with the backend's production environment configuration pointing at the
+target database. It reads events in ledger order in batches of 500; set
+`EVENT_PROJECTION_BACKFILL_BATCH_SIZE` to change the batch size. The script
+reuses the live `projectEvent` function and reports the number of replayed
+events. Run it once per existing database after deploying the feature; review
+projector warnings and database connectivity if the run fails. If it exits
+nonzero, inspect the failed event and resulting tables before retrying: event
+projection of impressions is append-only, so replaying a partially completed
+backfill can create duplicate impression rows.
+
 ---
 
 ## Wallet Integration
