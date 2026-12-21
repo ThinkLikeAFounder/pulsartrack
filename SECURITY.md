@@ -159,10 +159,24 @@ The following are explicitly **out of scope**:
 
 ## Accepted Dependency Advisories
 
-`npm audit fix` has been applied to the workspace lockfile. The advisory below
-remains because no non-breaking fix exists. It is accepted until the listed
-follow-up lands. Recheck with `npm run audit` in `backend/` and
-`npm audit --audit-level=high` in `frontend/`.
+Last audited: `2026-12-21`. Recheck with `npm audit` in `backend/` and
+`npm audit --audit-level=high` in `frontend/`, and update the audit date above
+whenever `npm audit fix` is run in both workspaces.
+
+### Pending Remediation (Not Accepted)
+
+The following advisories have fixes available via `npm audit fix` and must be
+resolved in `backend/` and `frontend/` rather than accepted:
+
+| Package | Severity | Workspace | Remediation |
+|---|---|---|---|
+| `vite` (`8.3.0 - 8.3.6`) | Critical | `backend/`, `frontend/` | Run `npm audit fix` |
+| `ws` (`8.0.0 - 8.22.2`) | High | `backend/` | Run `npm audit fix` |
+
+### Accepted Exceptions
+
+The advisory below remains because no non-breaking fix exists. It is accepted
+until the listed follow-up lands.
 
 | Package | Severity | Path | Why accepted | Follow-up |
 |---|---|---|---|---|

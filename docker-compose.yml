@@ -78,6 +78,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-pulsartrack}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
       POSTGRES_DB: ${POSTGRES_DB:-pulsartrack}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_REMOTE_DEST: ${BACKUP_REMOTE_DEST:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
     volumes:
       - ./backups:/backups
       - ./scripts/backup-db.sh:/usr/local/bin/backup-db.sh:ro

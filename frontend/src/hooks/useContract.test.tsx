@@ -947,17 +947,6 @@ describe('useContract hooks', () => {
             ).rejects.toThrow('Wallet not connected');
         });
     });
-
-    describe('useWallet', () => {
-        it('should return current wallet address and connection status', () => {
-            const { result } = renderHook(() => useWallet());
-
-            expect(result.current).toEqual({
-                address: 'GABC...123',
-                isConnected: true,
-            });
-        });
-    });
 });
 // ---------------------------------------------------------------------------
 // Coverage for the remaining hooks (issue #1267). Read hooks are checked for

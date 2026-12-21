@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeTimestampToMs } from './TxHistory';
+import { normalizeTimestampToMs, getTypeLabel } from './TxHistory';
 
 describe('normalizeTimestampToMs', () => {
   it('treats values >= 1e12 as already milliseconds and returns them unchanged', () => {
@@ -40,5 +40,11 @@ describe('normalizeTimestampToMs', () => {
     // 1 year from a known epoch second
     const futureSeconds = 1_800_000_000; // year ~2027
     expect(normalizeTimestampToMs(futureSeconds)).toBe(1_800_000_000_000);
+  });
+});
+
+describe('getTypeLabel', () => {
+  it('returns Claim Earnings for publisher_claim transactions', () => {
+    expect(getTypeLabel('publisher_claim')).toBe('Claim Earnings');
   });
 });

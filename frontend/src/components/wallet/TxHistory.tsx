@@ -22,6 +22,21 @@ export function normalizeTimestampToMs(timestamp: number): number {
   return timestamp < 1e12 ? timestamp * 1000 : timestamp;
 }
 
+export const getTypeLabel = (type: Transaction["type"]) => {
+  const labels: Record<Transaction["type"], string> = {
+    campaign_create: "Create Campaign",
+    campaign_fund: "Fund Campaign",
+    bid_place: "Place Bid",
+    payout: "Payout",
+    governance_vote: "Governance Vote",
+    publisher_register: "Register Publisher",
+    publisher_claim: "Claim Earnings",
+    subscription: "Subscription",
+    other: "Transaction",
+  };
+  return labels[type];
+};
+
 interface TxHistoryProps {
   isOpen: boolean;
   onClose: () => void;
@@ -72,20 +87,6 @@ export function TxHistory({ isOpen, onClose }: TxHistoryProps) {
       case "timeout":
         return "Timed Out";
     }
-  };
-
-  const getTypeLabel = (type: Transaction["type"]) => {
-    const labels: Record<Transaction["type"], string> = {
-      campaign_create: "Create Campaign",
-      campaign_fund: "Fund Campaign",
-      bid_place: "Place Bid",
-      payout: "Payout",
-      governance_vote: "Governance Vote",
-      publisher_register: "Register Publisher",
-      subscription: "Subscription",
-      other: "Transaction",
-    };
-    return labels[type];
   };
 
   const formatTimestamp = (timestamp: number, now: number) => {
