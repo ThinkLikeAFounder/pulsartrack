@@ -337,6 +337,24 @@ impl KycRegistryContract {
         }
     }
 
+    /// Read a registered provider's record. Returns `None` if the provider is
+    /// not registered.
+    pub fn get_provider(env: Env, provider: Address) -> Option<KycProvider> {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        let key = DataKey::Provider(provider);
+        let provider_data = env.storage().persistent().get::<DataKey, KycProvider>(&key);
+        if provider_data.is_some() {
+            env.storage().persistent().extend_ttl(
+                &key,
+                PERSISTENT_LIFETIME_THRESHOLD,
+                PERSISTENT_BUMP_AMOUNT,
+            );
+        }
+        provider_data
+    }
+
     pub fn propose_admin(env: Env, current_admin: Address, new_admin: Address) {
         pulsar_common_admin::propose_admin(
             &env,
