@@ -574,6 +574,10 @@ impl CampaignOrchestratorContract {
             PERSISTENT_LIFETIME_THRESHOLD,
             PERSISTENT_BUMP_AMOUNT,
         );
+        env.events().publish(
+            (symbol_short!("campaign"), symbol_short!("paused")),
+            (campaign_id, campaign.status.clone(), campaign.last_updated),
+        );
     }
 
     /// Resume a paused campaign
@@ -622,6 +626,10 @@ impl CampaignOrchestratorContract {
             &_ttl_key,
             PERSISTENT_LIFETIME_THRESHOLD,
             PERSISTENT_BUMP_AMOUNT,
+        );
+        env.events().publish(
+            (symbol_short!("campaign"), symbol_short!("resumed")),
+            (campaign_id, campaign.status.clone(), campaign.last_updated),
         );
     }
 

@@ -166,6 +166,9 @@ impl FraudPreventionContract {
         env.storage()
             .instance()
             .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        // A view must be authorized by the publisher whose inventory is being
+        // verified; callers cannot choose an arbitrary publisher value.
+        publisher.require_auth();
         // Rate limiting: check viewer hasn't exceeded limit in current period
         let current_period = env.ledger().timestamp() / 3600; // hourly buckets
         let rate_key = DataKey::ViewerRateLimit(viewer.clone(), current_period);
