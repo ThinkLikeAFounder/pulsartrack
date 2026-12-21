@@ -39,6 +39,24 @@ describe('governance page adapters', () => {
     expect(proposal.proposer).toBe('');
   });
 
+  it('normalizes SDK-decoded proposal status enums', () => {
+    expect(toGovernanceProposal({ proposal_id: 8, status: { Active: null } }).status).toBe(
+      'Active',
+    );
+    expect(toGovernanceProposal({ proposal_id: 9, status: ['Executed'] }).status).toBe(
+      'Executed',
+    );
+    expect(toGovernanceProposal({ proposal_id: 10, status: { Rejected: {} } }).status).toBe(
+      'Rejected',
+    );
+  });
+
+  it('maps the contract-only Expired status to a UI status', () => {
+    expect(toGovernanceProposal({ proposal_id: 11, status: { Expired: null } }).status).toBe(
+      'Rejected',
+    );
+  });
+
   it('maps component votes to contract vote types', () => {
     expect(toVoteType('for')).toBe('For');
     expect(toVoteType('against')).toBe('Against');

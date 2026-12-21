@@ -1,16 +1,19 @@
 import type { GovernanceProposal } from '@/types/contracts';
+import { enumTag } from '@/lib/contract-adapters';
 
 type Scalar = bigint | number | string | null | undefined;
 
 /**
  * Proposals arrive in different shapes: contract reads use the snake_case
  * struct fields, while the demo store uses `id`, `end_time` and `is_active`.
- * Everything is normalized before it reaches the shared governance components.
+ * Contract reads also decode `status` as a Soroban enum, not a plain string,
+ * so it is normalized with `enumTag` before it is mapped. Everything is
+ * normalized before it reaches the shared governance components.
  */
 export interface RawGovernanceProposal {
   id?: Scalar;
   proposal_id?: Scalar;
-  status?: GovernanceProposal['status'];
+  status?: unknown;
   is_active?: boolean;
   voting_ends_at?: Scalar;
   end_time?: Scalar;
@@ -33,13 +36,24 @@ function toBigInt(value: Scalar, fallback = 0n): bigint {
   }
 }
 
+const PROPOSAL_STATUS: Record<string, GovernanceProposal['status']> = {
+  Active: 'Active',
+  Passed: 'Passed',
+  Rejected: 'Rejected',
+  Executed: 'Executed',
+  Cancelled: 'Cancelled',
+  // The contract's `Expired` has no counterpart in the UI union; an expired
+  // proposal did not pass, so it is reported as rejected rather than guessed.
+  Expired: 'Rejected',
+};
+
 export function toGovernanceProposal(raw: RawGovernanceProposal): GovernanceProposal {
   return {
     proposal_id: toBigInt(raw.proposal_id ?? raw.id),
     proposer: raw.proposer ?? '',
     title: raw.title ?? '',
     description: raw.description ?? '',
-    status: raw.status ?? (raw.is_active ? 'Active' : 'Passed'),
+    status: PROPOSAL_STATUS[enumTag(raw.status)] ?? (raw.is_active ? 'Active' : 'Passed'),
     votes_for: toBigInt(raw.votes_for),
     votes_against: toBigInt(raw.votes_against),
     votes_abstain: toBigInt(raw.votes_abstain),
