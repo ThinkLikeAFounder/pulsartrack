@@ -121,6 +121,7 @@ describe("POST /api/campaigns (stellarAddress validation)", () => {
       expiresAt: null,
       txHash: null,
       ledgerSequence: null,
+      idempotencyKey: null,
     });
 
     const token = createJwt({

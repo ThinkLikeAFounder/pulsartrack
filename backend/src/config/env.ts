@@ -220,7 +220,9 @@ export interface EnvIssue {
   message: string;
 }
 
-export interface ValidatedEnv {
+type ContractEnvKey = (typeof CONTRACT_ENV_VARS)[number];
+
+type ValidatedEnvBase = {
   NODE_ENV: EnvMode;
   PORT: number;
   JWT_SECRET?: string;
@@ -240,8 +242,12 @@ export interface ValidatedEnv {
   SENTRY_DSN?: string;
   CORS_ORIGIN?: string;
   LOG_LEVEL: string;
-  [key: string]: string | number | undefined;
-}
+};
+
+/** Contract IDs are Stellar strings, never numeric config values. */
+export type ValidatedEnv = ValidatedEnvBase & {
+  [K in ContractEnvKey]?: string;
+};
 
 export interface EnvValidationResult {
   values: ValidatedEnv;
@@ -404,7 +410,7 @@ export function validateEnv(
     });
   }
 
-  return { values: values as ValidatedEnv, issues };
+  return { values: values as unknown as ValidatedEnv, issues };
 }
 
 export function formatIssues(issues: EnvIssue[]): string {
