@@ -3,7 +3,8 @@
 
 #![no_std]
 use soroban_sdk::{
-    contract, contractimpl, contracttype, symbol_short, token, Address, BytesN, Env, String,
+    contract, contracterror, contractimpl, contracttype, symbol_short, token, Address, BytesN,
+    Env, String,
 };
 
 #[contracttype]
@@ -49,9 +50,9 @@ pub enum DataKey {
 #[contracterror]
 #[derive(Clone, Debug, PartialEq)]
 pub enum BridgeError {
-    Unauthorized,
-    ChainNotFound,
-    InvalidLimit,
+    Unauthorized = 1,
+    ChainNotFound = 2,
+    InvalidLimit = 3,
 }
 
 const INSTANCE_LIFETIME_THRESHOLD: u32 = 17_280;
