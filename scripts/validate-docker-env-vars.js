@@ -130,8 +130,6 @@ if (contractVarMismatch.nonEmpty.length > 0) {
   hasErrors = true;
 }
 
-const backendEnvPath = path.join(__dirname, '../backend/src/config/env.ts');
-const backendEnv = fs.readFileSync(backendEnvPath, 'utf8');
 const contractEnvVars = getContractEnvVars(backendEnv);
 if (!contractEnvVars) {
   console.error('❌ Could not find CONTRACT_ENV_VARS in backend/src/config/env.ts');

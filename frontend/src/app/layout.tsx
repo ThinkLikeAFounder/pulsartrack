@@ -25,6 +25,10 @@ const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
 });
 
+// Render every route per request so proxy.ts can attach its CSP nonce to
+// Next.js bootstrap scripts (required before CSP_MODE=enforce).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: {
