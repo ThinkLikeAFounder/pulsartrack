@@ -382,6 +382,16 @@ impl FraudPreventionContract {
             .set(&DataKey::VerificationThreshold, &threshold);
     }
 
+    pub fn get_threshold(env: Env) -> u32 {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage()
+            .instance()
+            .get(&DataKey::VerificationThreshold)
+            .unwrap_or(80)
+    }
+
     pub fn get_verification_stats(env: Env, campaign_id: u64) -> VerificationCache {
         env.storage()
             .instance()

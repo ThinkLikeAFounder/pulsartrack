@@ -403,9 +403,20 @@ impl CampaignOrchestratorContract {
         // Update advertiser stats
         Self::_update_advertiser_stats(&env, &args.advertiser, campaign_id, args.budget);
 
+        let daily_budget = i128::from(args.daily_view_limit)
+            .checked_mul(args.cost_per_view)
+            .expect("daily budget calculation overflow");
+
         env.events().publish(
             (symbol_short!("campaign"), symbol_short!("created")),
-            (campaign_id, args.advertiser, args.budget),
+            (
+                campaign_id,
+                args.advertiser,
+                args.budget,
+                daily_budget,
+                args.duration,
+                end_ledger,
+            ),
         );
 
         campaign_id
@@ -750,6 +761,16 @@ impl CampaignOrchestratorContract {
     // ============================================================
     // Read-Only Functions
     // ============================================================
+
+    pub fn get_platform_fee(env: Env) -> u32 {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage()
+            .instance()
+            .get(&DataKey::PlatformFeePct)
+            .unwrap_or(2)
+    }
 
     pub fn get_campaign(env: Env, campaign_id: u64) -> Option<Campaign> {
         env.storage()

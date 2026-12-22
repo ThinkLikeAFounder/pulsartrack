@@ -1,6 +1,10 @@
 #![cfg(test)]
 use super::*;
-use soroban_sdk::{testutils::Address as _, token::StellarAssetClient, Address, Env};
+use soroban_sdk::{
+    testutils::{Address as _, Events},
+    token::StellarAssetClient,
+    xdr, Address, Env,
+};
 
 fn deploy_token(env: &Env, admin: &Address) -> Address {
     env.register_stellar_asset_contract_v2(admin.clone())
@@ -55,6 +59,7 @@ fn test_create_campaign() {
     // min_budget=1_000_000, duration 100-10_000, default platform_fee=2%
     // budget=1_000_000 + fee=20_000 = 1_020_000 needed
     mint(&env, &token, &advertiser, 5_000_000);
+    let start_ledger = env.ledger().sequence();
     let id = c.create_campaign(&CampaignCreateArgs {
         advertiser: advertiser.clone(),
         campaign_type: 1u32,
@@ -66,9 +71,36 @@ fn test_create_campaign() {
         refundable: true,
     });
     assert_eq!(id, 1);
+
+    let events = env.events().all();
+    let event = events.events().last().unwrap();
+    let xdr::ContractEventBody::V0(body) = &event.body;
+    assert_eq!(body.topics.len(), 2);
+    let fields = match &body.data {
+        xdr::ScVal::Vec(Some(fields)) => &fields.0,
+        other => panic!("expected vec event data, got {:?}", other),
+    };
+    assert_eq!(fields.len(), 6);
+    assert_eq!(fields[0], xdr::ScVal::U64(1));
+    assert!(matches!(&fields[1], xdr::ScVal::Address(_)));
+    assert_eq!(
+        fields[2],
+        xdr::ScVal::I128(xdr::Int128Parts {
+            hi: 0,
+            lo: 1_000_000,
+        })
+    );
+    assert_eq!(
+        fields[3],
+        xdr::ScVal::I128(xdr::Int128Parts { hi: 0, lo: 500_000 })
+    );
+    assert_eq!(fields[4], xdr::ScVal::U32(1000));
+    assert_eq!(fields[5], xdr::ScVal::U32(start_ledger + 1000));
+
     assert_eq!(c.get_campaign_count(), 1);
     let campaign = c.get_campaign(&id).unwrap();
     assert_eq!(campaign.budget, 1_000_000);
+    assert_eq!(campaign.end_ledger, start_ledger + 1000);
 }
 
 #[test]
@@ -142,7 +174,16 @@ fn test_set_platform_fee() {
     let env = Env::default();
     env.mock_all_auths();
     let (c, admin, _, _) = setup(&env);
+    assert_eq!(c.get_platform_fee(), 2);
     c.set_platform_fee(&admin, &5u32); // max is 10
+    assert_eq!(c.get_platform_fee(), 5);
+    let stored = env.as_contract(&c.address, || {
+        env.storage()
+            .instance()
+            .get::<DataKey, u32>(&DataKey::PlatformFeePct)
+    });
+    assert_eq!(stored, Some(5));
+    assert_eq!(c.get_platform_fee(), 5);
 }
 
 #[test]

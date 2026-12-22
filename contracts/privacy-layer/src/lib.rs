@@ -336,6 +336,13 @@ impl PrivacyLayerContract {
         env.storage().instance().get(&DataKey::Verifier)
     }
 
+    pub fn get_verifier_key(env: Env) -> Option<BytesN<32>> {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage().instance().get(&DataKey::VerifierKey)
+    }
+
     pub fn get_consent(env: Env, user: Address) -> Option<PrivacyConsent> {
         env.storage()
             .instance()
