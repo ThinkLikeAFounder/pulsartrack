@@ -87,9 +87,9 @@ describe("createRateLimiter", () => {
 });
 
 describe("getClientIp", () => {
-  it("prefers the first address in x-forwarded-for", () => {
-    const headers = new Headers({ "x-forwarded-for": "1.1.1.1, 2.2.2.2, 3.3.3.3" });
-    expect(getClientIp(headers)).toBe("1.1.1.1");
+  it("ignores client-prepended x-forwarded-for entries and uses the one nginx appended", () => {
+    const headers = new Headers({ "x-forwarded-for": "9.9.9.9, 1.2.3.4" });
+    expect(getClientIp(headers)).toBe("1.2.3.4");
   });
 
   it("falls back to x-real-ip when x-forwarded-for is absent", () => {
