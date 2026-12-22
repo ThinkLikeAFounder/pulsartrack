@@ -50,19 +50,19 @@ library crate, not a deployable contract, so it is not counted in the 43.
 All contracts are written in Rust, compiled to Wasm, and independently deployable
 and verifiable on the Stellar ledger.
 
-| Category              | Contracts                                                                                                                                                                                                 |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Core Ad Engine**    | `ad-registry`, `campaign-orchestrator`, `escrow-vault`, `fraud-prevention`, `payment-processor`                                                                                                            |
-| **Governance**        | `governance-token` (PULSAR), `governance-dao`, `governance-core`, `timelock-executor`                                                                                                                      |
-| **Publishers**        | `publisher-verification`, `publisher-network`, `publisher-reputation`                                                                                                                                      |
-| **Analytics**         | `analytics-aggregator`, `campaign-analytics`, `campaign-lifecycle`                                                                                                                                         |
-| **Privacy & Targeting** | `privacy-layer` (ZKP consent), `targeting-engine`, `audience-segments`                                                                                                                                   |
-| **Identity & Access** | `identity-registry`, `kyc-registry`, `access-control`                                                                                                                                                      |
-| **Marketplace**       | `auction-engine` (RTB), `creative-marketplace`                                                                                                                                                             |
-| **Subscriptions**     | `subscription-manager`, `subscription-benefits`                                                                                                                                                            |
-| **Finance**           | `liquidity-pool`, `milestone-tracker`, `multisig-treasury`, `oracle-integration`, `payout-automation`, `performance-oracle`, `recurring-payment`, `refund-processor`, `revenue-settlement`, `rewards-distributor`, `treasury-manager`, `vesting-schedule` |
-| **Bridge**            | `token-bridge`, `wrapped-token`                                                                                                                                                                            |
-| **Utility**           | `dispute-resolution`, `budget-optimizer`, `anomaly-detector`, `whitelist-registry`                                                                                                                         |
+| Category                | Contracts                                                                                                                                                                                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Core Ad Engine**      | `ad-registry`, `campaign-orchestrator`, `escrow-vault`, `fraud-prevention`, `payment-processor`                                                                                                                                                           |
+| **Governance**          | `governance-token` (PULSAR), `governance-dao`, `governance-core`, `timelock-executor`                                                                                                                                                                     |
+| **Publishers**          | `publisher-verification`, `publisher-network`, `publisher-reputation`                                                                                                                                                                                     |
+| **Analytics**           | `analytics-aggregator`, `campaign-analytics`, `campaign-lifecycle`                                                                                                                                                                                        |
+| **Privacy & Targeting** | `privacy-layer` (ZKP consent), `targeting-engine`, `audience-segments`                                                                                                                                                                                    |
+| **Identity & Access**   | `identity-registry`, `kyc-registry`, `access-control`                                                                                                                                                                                                     |
+| **Marketplace**         | `auction-engine` (RTB), `creative-marketplace`                                                                                                                                                                                                            |
+| **Subscriptions**       | `subscription-manager`, `subscription-benefits`                                                                                                                                                                                                           |
+| **Finance**             | `liquidity-pool`, `milestone-tracker`, `multisig-treasury`, `oracle-integration`, `payout-automation`, `performance-oracle`, `recurring-payment`, `refund-processor`, `revenue-settlement`, `rewards-distributor`, `treasury-manager`, `vesting-schedule` |
+| **Bridge**              | `token-bridge`, `wrapped-token`                                                                                                                                                                                                                           |
+| **Utility**             | `dispute-resolution`, `budget-optimizer`, `anomaly-detector`, `whitelist-registry`                                                                                                                                                                        |
 
 > **Total: 43 deployable contracts** across 11 subsystems.
 
@@ -91,13 +91,17 @@ docker-compose up
 
 Once the containers are healthy:
 
-| Service      | URL                       |
-| ------------ | ------------------------- |
-| Frontend     | http://localhost:3000     |
-| Backend API  | http://localhost:3001     |
-| WebSocket    | ws://localhost:3001/ws    |
-| PostgreSQL   | localhost:5432            |
-| Redis        | localhost:6379            |
+| Service        | URL                    |
+| -------------- | ---------------------- |
+| Access Point   | URL                    |
+| -------------- | -----                  |
+| Frontend       | http://localhost       |
+| Backend API    | http://localhost/api   |
+| WebSocket      | ws://localhost/ws      |
+| Backend API    | http://localhost:3001  |
+| WebSocket      | ws://localhost:3001/ws |
+| PostgreSQL     | localhost:5432         |
+| Redis          | localhost:6379         |
 
 Docker automatically builds the frontend and backend, provisions PostgreSQL,
 configures Redis for caching, and wires the services together.
@@ -189,7 +193,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Frontend runs on **http://localhost:3000**.
+Frontend runs on **http://localhost** (served through nginx reverse proxy).
 
 ### Backend
 
@@ -304,7 +308,6 @@ cd frontend
 cp .env.example .env.local
 ```
 
-
 ### Backend (`backend/.env`)
 
 ```bash
@@ -320,13 +323,13 @@ IDs, Redis, and auth configuration.
 
 ## PULSAR Token
 
-| Property      | Value                                            |
-| ------------- | ------------------------------------------------ |
-| **Name**      | PulsarTrack Governance                           |
-| **Symbol**    | PULSAR                                            |
-| **Decimals**  | 7                                                |
-| **Max supply**| 1,000,000,000,000 base units (7 decimals)        |
-| **Standard**  | SEP-41 (Stellar token standard)                  |
+| Property       | Value                                     |
+| -------------- | ----------------------------------------- |
+| **Name**       | PulsarTrack Governance                    |
+| **Symbol**     | PULSAR                                    |
+| **Decimals**   | 7                                         |
+| **Max supply** | 1,000,000,000,000 base units (7 decimals) |
+| **Standard**   | SEP-41 (Stellar token standard)           |
 
 The token contract supports balances, allowances, minting (capped at max supply),
 burning, and on-chain vote delegation with aggregated delegated voting power.
@@ -374,4 +377,3 @@ We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for de
 ## License
 
 This project is licensed under the Apache License 2.0 - see the [LICENSE](./LICENSE) file for details.
-
