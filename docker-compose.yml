@@ -109,6 +109,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
+      # nginx is the single trusted proxy in front of the backend
+      TRUST_PROXY_HOPS: 1
 
       # Database
       DATABASE_URL: postgresql://${POSTGRES_USER:-pulsartrack}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/${POSTGRES_DB:-pulsartrack}
