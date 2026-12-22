@@ -509,7 +509,16 @@ fn test_set_platform_fee() {
     let env = Env::default();
     env.mock_all_auths();
     let (client, admin, _, _, _) = setup(&env);
+    assert_eq!(client.get_platform_fee(), 250);
     client.set_platform_fee(&admin, &100u32); // 1%
+    assert_eq!(client.get_platform_fee(), 100);
+    let stored = env.as_contract(&client.address, || {
+        env.storage()
+            .instance()
+            .get::<DataKey, u32>(&DataKey::PlatformFeeBps)
+    });
+    assert_eq!(stored, Some(100));
+    assert_eq!(client.get_platform_fee(), 100);
 }
 
 #[test]

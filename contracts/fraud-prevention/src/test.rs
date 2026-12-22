@@ -103,7 +103,16 @@ fn test_set_threshold() {
     env.mock_all_auths();
     let (client, admin) = setup(&env);
 
+    assert_eq!(client.get_threshold(), 80);
     client.set_threshold(&admin, &90u32);
+    assert_eq!(client.get_threshold(), 90);
+    let stored = env.as_contract(&client.address, || {
+        env.storage()
+            .instance()
+            .get::<DataKey, u32>(&DataKey::VerificationThreshold)
+    });
+    assert_eq!(stored, Some(90));
+    assert_eq!(client.get_threshold(), 90);
 }
 
 #[test]

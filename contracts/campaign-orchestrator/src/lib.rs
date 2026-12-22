@@ -751,6 +751,16 @@ impl CampaignOrchestratorContract {
     // Read-Only Functions
     // ============================================================
 
+    pub fn get_platform_fee(env: Env) -> u32 {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage()
+            .instance()
+            .get(&DataKey::PlatformFeePct)
+            .unwrap_or(2)
+    }
+
     pub fn get_campaign(env: Env, campaign_id: u64) -> Option<Campaign> {
         env.storage()
             .instance()
