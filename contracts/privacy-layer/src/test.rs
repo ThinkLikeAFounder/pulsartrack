@@ -34,6 +34,26 @@ fn setup_verifier_key(
 }
 
 #[test]
+fn test_get_verifier_key() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let (c, admin) = setup(&env);
+
+    assert_eq!(c.get_verifier_key(), None);
+
+    let key = SigningKey::from_bytes(&[7u8; 32]);
+    let public_key = BytesN::from_array(&env, &key.verifying_key().to_bytes());
+    c.set_verifier_key(&admin, &public_key);
+
+    assert_eq!(c.get_verifier_key(), Some(public_key.clone()));
+
+    let verifier = Address::generate(&env);
+    c.set_verifier(&admin, &Some(verifier.clone()));
+    assert_eq!(c.get_verifier_key(), Some(public_key));
+    assert_eq!(c.get_verifier(), Some(verifier));
+}
+
+#[test]
 fn test_admin_rotation_after_timelock() {
     let env = Env::default();
     env.mock_all_auths();

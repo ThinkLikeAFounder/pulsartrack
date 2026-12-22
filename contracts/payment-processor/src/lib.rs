@@ -343,6 +343,16 @@ impl PaymentProcessorContract {
     // Read-Only Functions
     // ============================================================
 
+    pub fn get_platform_fee(env: Env) -> u32 {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage()
+            .instance()
+            .get(&DataKey::PlatformFeeBps)
+            .unwrap_or(250)
+    }
+
     pub fn get_payment(env: Env, payment_id: u64) -> Option<Payment> {
         env.storage()
             .instance()
