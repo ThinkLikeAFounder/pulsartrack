@@ -12,6 +12,9 @@ const mockProposal: GovernanceProposal = {
     votes_for: 1000n,
     votes_against: 500n,
     votes_abstain: 100n,
+    quorum_bps: 1000,
+    threshold_pct: 62,
+    snapshot_ledger: 12345,
     created_at: 0n,
     voting_ends_at: BigInt(Math.floor(Date.now() / 1000) + 86400 * 3), // 3 days left
 };
@@ -42,6 +45,27 @@ describe('ProposalCard', () => {
         expect(screen.getByText(/You voted:/i)).toBeInTheDocument();
         expect(screen.getByText('against')).toBeInTheDocument();
         expect(screen.queryByText('For')).toBeNull(); // Buttons should be hidden
+    });
+
+    it('should display quorum and approval requirements', () => {
+        render(<ProposalCard proposal={mockProposal} />);
+
+        expect(
+            screen.getByText((_, el) => el?.textContent === 'Quorum required: 10.00%'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText((_, el) => el?.textContent === 'Approval: 62.5% (needs 62%)'),
+        ).toBeInTheDocument();
+    });
+
+    it('should display quorum reached against the snapshot supply', () => {
+        render(<ProposalCard proposal={mockProposal} totalSupply={16000n} />);
+
+        expect(
+            screen.getByText(
+                (_, el) => el?.textContent === '100.0% quorum reached (needs 10.00%)',
+            ),
+        ).toBeInTheDocument();
     });
 
     it('should disable buttons when isVoting is true', () => {

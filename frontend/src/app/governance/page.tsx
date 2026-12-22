@@ -11,6 +11,7 @@ import {
   useCastVote,
   useCreateProposal,
   useVoteHistory,
+  useProposalSnapshotSupplies,
 } from '@/hooks/useContract';
 import { useToast } from '@/contexts/ToastContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -53,6 +54,10 @@ export default function GovernancePage() {
   const { createProposal } = useCreateProposal();
 
   const normalizedProposals = normalizeProposals(proposals);
+  const snapshotSupplies = useProposalSnapshotSupplies(
+    normalizedProposals,
+    isConnected,
+  );
   const hasBalance = (balance ?? 0n) > 0n;
 
   if (!isConnected) {
@@ -144,6 +149,7 @@ export default function GovernancePage() {
                   <div key={proposal.proposal_id.toString()}>
                     <ProposalCard
                       proposal={proposal}
+                      totalSupply={snapshotSupplies.get(proposal.snapshot_ledger)}
                       isVoting={voteLoading}
                       onVote={proposal.status === 'Active' && hasBalance ? handleVote : undefined}
                     />

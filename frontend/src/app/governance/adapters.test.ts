@@ -57,6 +57,19 @@ describe('governance page adapters', () => {
     );
   });
 
+  it('preserves quorum, threshold and snapshot ledger from contract reads', () => {
+    const proposal = toGovernanceProposal({
+      proposal_id: 12,
+      quorum_bps: 1000,
+      threshold_pct: 51,
+      snapshot_ledger: 12345,
+    });
+
+    expect(proposal.quorum_bps).toBe(1000);
+    expect(proposal.threshold_pct).toBe(51);
+    expect(proposal.snapshot_ledger).toBe(12345);
+  });
+
   it('maps component votes to contract vote types', () => {
     expect(toVoteType('for')).toBe('For');
     expect(toVoteType('against')).toBe('Against');
