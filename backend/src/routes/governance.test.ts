@@ -45,6 +45,37 @@ describe('Governance Routes', () => {
             expect(callReadOnly).not.toHaveBeenCalled();
         });
 
+        it('preserves full precision for BIGINT vote tallies beyond Number.MAX_SAFE_INTEGER', async () => {
+            (pool.query as Mock).mockResolvedValue({
+                rows: [
+                    {
+                        proposal_id: 99,
+                        proposer: 'GABC123',
+                        title: 'Large Vote Tally',
+                        description: 'Tests precision beyond 2^53 - 1.',
+                        status: 'Active',
+                        votes_for: '9007199254740993',
+                        votes_against: '123456789012345678',
+                        votes_abstain: '9007199254740999',
+                        created_at: new Date('2026-03-01T00:00:00Z'),
+                        voting_ends_at: new Date('2026-03-08T00:00:00Z'),
+                        executed_at: null,
+                    },
+                ],
+            });
+
+            const response = await request(app).get('/api/governance/proposals');
+
+            expect(response.status).toBe(200);
+            expect(response.body.proposals).toHaveLength(1);
+            expect(response.body.proposals[0]).toMatchObject({
+                proposalId: 99,
+                votesFor: '9007199254740993',
+                votesAgainst: '123456789012345678',
+                votesAbstain: '9007199254740999',
+            });
+        });
+
         it('applies status and limit filters when provided', async () => {
             (pool.query as Mock).mockResolvedValue({ rows: [] });
             (callReadOnly as Mock).mockResolvedValue(0);
