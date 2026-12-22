@@ -7,6 +7,7 @@ import { clsx } from 'clsx';
 
 interface ProposalCardProps {
   proposal: GovernanceProposal;
+  totalSupply?: bigint;
   onVote?: (proposalId: number, vote: 'for' | 'against' | 'abstain') => void;
   isVoting?: boolean;
   userVote?: 'for' | 'against' | 'abstain' | null;
@@ -56,7 +57,7 @@ function VoteBar({ forVotes, againstVotes, abstainVotes }: {
   );
 }
 
-export function ProposalCard({ proposal, onVote, isVoting, userVote }: ProposalCardProps) {
+export function ProposalCard({ proposal, totalSupply = 0n, onVote, isVoting, userVote }: ProposalCardProps) {
   const total = proposal.votes_for + proposal.votes_against + proposal.votes_abstain;
   const forPct = total > BigInt(0)
     ? ((Number(proposal.votes_for) / Number(total)) * 100).toFixed(1)
@@ -114,13 +115,33 @@ export function ProposalCard({ proposal, onVote, isVoting, userVote }: ProposalC
         abstainVotes={proposal.votes_abstain}
       />
 
-      <div className="flex justify-between text-xs text-gray-500 mt-1.5 mb-4">
+      <div className="flex justify-between text-xs text-gray-500 mt-1.5 mb-2">
         <span className="text-green-400">{forPct}% For</span>
         <span className="text-gray-400">
           {Number(total).toLocaleString()} votes total
         </span>
         <span className="text-red-400">{againstPct}% Against</span>
         <span className="text-gray-500">{abstainPct}% Abstain</span>
+      </div>
+
+      <div className="mb-4 rounded-lg border border-gray-700 bg-gray-900/40 px-3 py-2 text-xs text-gray-300">
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {totalSupply > 0n && proposal.quorum_bps > 0 ? (
+            <span>
+              <span className="text-white font-medium">
+                {Number((total * 1_000_000n) / (totalSupply * BigInt(proposal.quorum_bps))).toFixed(1)}%
+              </span>{' '}
+              quorum reached (needs {(proposal.quorum_bps / 100).toFixed(2)}%)
+            </span>
+          ) : (
+            <span>
+              Quorum required: <span className="text-white font-medium">{(proposal.quorum_bps / 100).toFixed(2)}%</span>
+            </span>
+          )}
+          <span>
+            Approval: <span className="text-white font-medium">{forPct}%</span> (needs {proposal.threshold_pct}%)
+          </span>
+        </div>
       </div>
 
       {/* Footer */}

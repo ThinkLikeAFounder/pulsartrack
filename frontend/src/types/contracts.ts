@@ -141,6 +141,9 @@ export interface GovernanceProposal {
   votes_for: bigint;
   votes_against: bigint;
   votes_abstain: bigint;
+  quorum_bps: number;
+  threshold_pct: number;
+  snapshot_ledger: number;
   created_at: bigint;
   voting_ends_at: bigint;
 }

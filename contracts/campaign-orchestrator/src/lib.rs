@@ -403,9 +403,20 @@ impl CampaignOrchestratorContract {
         // Update advertiser stats
         Self::_update_advertiser_stats(&env, &args.advertiser, campaign_id, args.budget);
 
+        let daily_budget = i128::from(args.daily_view_limit)
+            .checked_mul(args.cost_per_view)
+            .expect("daily budget calculation overflow");
+
         env.events().publish(
             (symbol_short!("campaign"), symbol_short!("created")),
-            (campaign_id, args.advertiser, args.budget),
+            (
+                campaign_id,
+                args.advertiser,
+                args.budget,
+                daily_budget,
+                args.duration,
+                end_ledger,
+            ),
         );
 
         campaign_id

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   callContract,
   callReadOnly,
@@ -546,6 +546,44 @@ export function useVoteHistory(
       proposalCount !== undefined &&
       CONTRACT_IDS.GOVERNANCE_DAO !== "",
   });
+}
+
+export function useProposalSnapshotSupplies(
+  proposals: readonly { snapshot_ledger: number }[] | undefined,
+  enabled = true,
+) {
+  const list = proposals ?? [];
+  const results = useQueries({
+    queries: list.map((proposal) => ({
+      queryKey: [
+        "contract",
+        CONTRACT_IDS.GOVERNANCE_TOKEN,
+        "get_past_total_supply",
+        `u32:${proposal.snapshot_ledger}`,
+      ],
+      queryFn: () =>
+        callReadOnly<bigint | number>({
+          contractId: CONTRACT_IDS.GOVERNANCE_TOKEN,
+          method: "get_past_total_supply",
+          args: [u32ToScVal(proposal.snapshot_ledger)],
+        }),
+      enabled:
+        enabled &&
+        !!CONTRACT_IDS.GOVERNANCE_TOKEN &&
+        proposal.snapshot_ledger > 0,
+      staleTime: 30_000,
+    })),
+  });
+
+  return new Map<number, bigint>(
+    list.map((proposal, index) => {
+      const value = results[index]?.data;
+      return [
+        proposal.snapshot_ledger,
+        value === undefined ? 0n : BigInt(value),
+      ] as const;
+    }),
+  );
 }
 
 /**

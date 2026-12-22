@@ -25,6 +25,10 @@ export interface RawGovernanceProposal {
   votes_for?: Scalar;
   votes_against?: Scalar;
   votes_abstain?: Scalar;
+  quorum_bps?: Scalar;
+  threshold_pct?: Scalar;
+  pass_threshold?: Scalar;
+  snapshot_ledger?: Scalar;
 }
 
 function toBigInt(value: Scalar, fallback = 0n): bigint {
@@ -47,6 +51,12 @@ const PROPOSAL_STATUS: Record<string, GovernanceProposal['status']> = {
   Expired: 'Rejected',
 };
 
+function toNumber(value: Scalar, fallback = 0): number {
+  if (value === null || value === undefined || value === '') return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : fallback;
+}
+
 export function toGovernanceProposal(raw: RawGovernanceProposal): GovernanceProposal {
   return {
     proposal_id: toBigInt(raw.proposal_id ?? raw.id),
@@ -57,6 +67,9 @@ export function toGovernanceProposal(raw: RawGovernanceProposal): GovernanceProp
     votes_for: toBigInt(raw.votes_for),
     votes_against: toBigInt(raw.votes_against),
     votes_abstain: toBigInt(raw.votes_abstain),
+    quorum_bps: toNumber(raw.quorum_bps),
+    threshold_pct: toNumber(raw.threshold_pct ?? raw.pass_threshold),
+    snapshot_ledger: toNumber(raw.snapshot_ledger),
     created_at: toBigInt(raw.created_at),
     voting_ends_at: toBigInt(raw.voting_ends_at ?? raw.end_time ?? raw.end_ledger),
   };
