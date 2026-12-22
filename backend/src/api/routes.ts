@@ -12,6 +12,7 @@ const router = Router();
 
 import { runAllChecks } from "../services/health";
 import { errorMessage } from "../lib/errors";
+import { logger } from "../lib/logger";
 
 // Health check
 router.get("/health", async (_req: Request, res: Response) => {
@@ -54,7 +55,7 @@ router.get("/network", async (_req: Request, res: Response) => {
       feeStats: fees,
     });
   } catch (err) {
-    _req.log?.error({ err }, "Failed to fetch network info");
+    logger.error({ err }, "Failed to fetch network info");
     const details =
       process.env.NODE_ENV === "development" ? errorMessage(err) : undefined;
     res.status(500).json({

@@ -5,6 +5,7 @@ import { CONTRACT_IDS } from "../config/stellar";
 import { requireAuth, rateLimitAccount, rateLimitWrite } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import { errorMessage } from "../lib/errors";
+import { logger } from "../lib/logger";
 import { stroopsToXlm } from "../lib/bigint";
 
 const router = Router();
@@ -72,7 +73,7 @@ router.get(
         total: onChainTotal ?? auctions.length,
       });
     } catch (err) {
-      req.log?.error({ err }, "Failed to fetch auctions");
+      logger.error({ err }, "Failed to fetch auctions");
       const details =
         process.env.NODE_ENV === "development" ? errorMessage(err) : undefined;
       res.status(500).json({
@@ -189,9 +190,9 @@ router.post(
       try {
         await client.query("ROLLBACK");
       } catch (rollbackErr) {
-        req.log?.error({ rollbackErr }, "ROLLBACK failed");
+        logger.error({ rollbackErr }, "ROLLBACK failed");
       }
-      req.log?.error({ err }, "Failed to submit bid");
+      logger.error({ err }, "Failed to submit bid");
       const details =
         process.env.NODE_ENV === "development" ? errorMessage(err) : undefined;
       res

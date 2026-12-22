@@ -6,6 +6,7 @@ import { requireAuth, rateLimitAccount, rateLimitWrite, getAuthedAddress } from 
 import { validate } from '../middleware/validate';
 import pool from '../config/database';
 import { errorMessage } from "../lib/errors";
+import { logger } from "../lib/logger";
 import { stroopsToXlm } from '../lib/bigint';
 
 const router = Router();
@@ -29,7 +30,7 @@ router.get('/:id/timeseries', async (req: Request, res: Response) => {
     );
     return res.json(rows.map((row) => ({ date: row.date, impressions: row.impressions, clicks: 0 })));
   } catch (err) {
-    req.log?.error({ err }, 'Failed to fetch campaign timeseries');
+    logger.error({ err }, 'Failed to fetch campaign timeseries');
     return res.status(500).json({ error: 'Failed to fetch campaign timeseries' });
   }
 });
@@ -59,7 +60,7 @@ router.get('/stats', async (_req: Request, res: Response) => {
       ...(stats._partial && { _partial: stats._partial }),
     });
   } catch (err) {
-    _req.log?.error({ err }, 'Failed to fetch campaign stats');
+    logger.error({ err }, 'Failed to fetch campaign stats');
     const details = process.env.NODE_ENV === 'development' ? errorMessage(err) : undefined;
     res.status(500).json({ error: 'Failed to fetch campaign stats', ...(details && { details }) });
   }
@@ -117,7 +118,7 @@ router.post('/', requireAuth, rateLimitAccount(), rateLimitWrite(), validate({
 
     res.status(201).json(campaign);
   } catch (err) {
-    req.log?.error({ err }, 'Failed to create campaign');
+    logger.error({ err }, 'Failed to create campaign');
     const details = process.env.NODE_ENV === 'development' ? errorMessage(err) : undefined;
     res.status(500).json({ error: 'Failed to create campaign', ...(details && { details }) });
   }

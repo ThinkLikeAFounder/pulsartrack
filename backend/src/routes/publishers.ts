@@ -5,6 +5,7 @@ import { CONTRACT_IDS } from "../config/stellar";
 import { requireAuth, rateLimitAccount, rateLimitWrite, getAuthedAddress } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import { errorCode, errorMessage } from "../lib/errors";
+import { logger } from "../lib/logger";
 import { stroopsToXlm } from "../lib/bigint";
 import { mapWithConcurrency } from "../lib/concurrency";
 
@@ -56,7 +57,7 @@ router.get(
 
       res.json({ publishers: result });
     } catch (err) {
-      req.log?.error({ err }, "Failed to fetch publisher leaderboard");
+      logger.error({ err }, "Failed to fetch publisher leaderboard");
       const details =
         process.env.NODE_ENV === "development" ? errorMessage(err) : undefined;
       res
@@ -111,7 +112,7 @@ router.post(
       if (errorCode(err) === "P2002") {
         return res.status(409).json({ error: "Publisher already registered" });
       }
-      req.log?.error({ err }, "Failed to register publisher");
+      logger.error({ err }, "Failed to register publisher");
       const details =
         process.env.NODE_ENV === "development" ? errorMessage(err) : undefined;
       res
