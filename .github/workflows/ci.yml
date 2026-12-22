@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -143,7 +143,7 @@ jobs:
       NEXT_PUBLIC_CONTRACT_SUBSCRIPTION_MANAGER: CBRMBFTYTXZCORHZRHSBG5OWFUHDZZLGULAM6EERQYKPKJKGFKQTAMQV
       NEXT_PUBLIC_CONTRACT_TARGETING_ENGINE: CBRMBFTYTXZCORHZRHSBG5OWFUHDZZLGULAM6EERQYKPKJKGFKQTAMQV
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
