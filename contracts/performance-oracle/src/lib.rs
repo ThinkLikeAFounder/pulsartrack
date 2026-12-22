@@ -69,6 +69,10 @@ impl PerformanceOracleContract {
         if env.storage().instance().has(&DataKey::Admin) {
             panic!("already initialized");
         }
+        // #1545: validate min_attesters is realistic
+        if min_attesters == 0 || min_attesters > 1000 {
+            panic!("min_attesters must be 1-1000");
+        }
         admin.require_auth();
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage()

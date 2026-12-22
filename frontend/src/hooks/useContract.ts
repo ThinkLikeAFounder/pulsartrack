@@ -845,3 +845,42 @@ export function useSubscribe() {
 
   return { subscribe, ...rest };
 }
+
+
+/**
+ * Hook to pause a campaign
+ * #1546: pause_campaign contract method
+ */
+export function usePauseCampaign() {
+  const { mutateAsync, ...rest } = useContractCall();
+  const { address } = useWalletStore();
+  const pauseCampaign = async (campaignId: number) => {
+    if (!address) throw new Error("Wallet not connected");
+    return mutateAsync({
+      contractId: CONTRACT_IDS.CAMPAIGN_ORCHESTRATOR,
+      method: "pause_campaign",
+      source: address,
+      args: [u32ToScVal(campaignId)],
+    });
+  };
+  return { pauseCampaign, ...rest };
+}
+
+/**
+ * Hook to resume a campaign
+ * #1546: resume_campaign contract method
+ */
+export function useResumeCampaign() {
+  const { mutateAsync, ...rest } = useContractCall();
+  const { address } = useWalletStore();
+  const resumeCampaign = async (campaignId: number) => {
+    if (!address) throw new Error("Wallet not connected");
+    return mutateAsync({
+      contractId: CONTRACT_IDS.CAMPAIGN_ORCHESTRATOR,
+      method: "resume_campaign",
+      source: address,
+      args: [u32ToScVal(campaignId)],
+    });
+  };
+  return { resumeCampaign, ...rest };
+}
