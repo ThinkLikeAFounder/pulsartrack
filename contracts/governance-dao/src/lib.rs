@@ -141,8 +141,8 @@ impl GovernanceDaoContract {
         if voting_period == 0 || voting_period > MAX_VOTING_PERIOD {
             panic!("voting_period out of bounds");
         }
-        if quorum_bps == 0 {
-            panic!("quorum must be > 0");
+        if quorum_bps == 0 || quorum_bps > 10_000 {
+            panic!("quorum_bps must be 1-10000");
         }
         if pass_threshold == 0 || pass_threshold > 100 {
             panic!("pass_threshold must be 1-100");
