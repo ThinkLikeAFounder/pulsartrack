@@ -4,6 +4,7 @@ import { callReadOnly } from "../services/soroban-client";
 import { CONTRACT_IDS } from "../config/stellar";
 import { validate } from "../middleware/validate";
 import { errorMessage } from "../lib/errors";
+import { logger } from "../lib/logger";
 import { bigintToString } from "../lib/bigint";
 
 const router = Router();
@@ -73,7 +74,7 @@ router.get(
         totalOnChain: proposalCount,
       });
     } catch (err) {
-      req.log?.error({ err }, "Failed to fetch governance proposals");
+      logger.error({ err }, "Failed to fetch governance proposals");
       const details =
         process.env.NODE_ENV === "development" ? errorMessage(err) : undefined;
       res
