@@ -894,6 +894,21 @@ impl EscrowVaultContract {
         env.events()
             .publish((symbol_short!("upgrade"),), new_wasm_hash);
     }
+
+    pub fn get_fraud_contract(env: Env) -> Option<Address> {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage().instance().get(&DataKey::FraudContract)
+    }
+
+    pub fn get_dispute_contract(env: Env) -> Option<Address> {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage().instance().get(&DataKey::DisputeContract)
+    }
+
 }
 
 mod test;

@@ -518,6 +518,16 @@ impl AdRegistryContract {
         }
     }
 
+    pub fn get_flag_threshold(env: Env) -> u32 {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage()
+            .instance()
+            .get(&DataKey::FlagThreshold)
+            .unwrap_or(5)
+    }
+
     pub fn get_nonce(env: Env) -> u64 {
         env.storage()
             .instance()

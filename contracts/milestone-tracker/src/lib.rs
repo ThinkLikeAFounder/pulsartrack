@@ -362,6 +362,16 @@ impl MilestoneTrackerContract {
         );
     }
 
+    pub fn get_oracle(env: Env) -> Address {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage()
+            .instance()
+            .get(&DataKey::OracleAddress)
+            .unwrap()
+    }
+
     pub fn get_campaign_milestone_count(env: Env, campaign_id: u64) -> u64 {
         env.storage()
             .instance()
