@@ -1141,7 +1141,7 @@ fn test_hold_for_fraud_on_released_escrow_fails() {
     });
 
     env.ledger().set_timestamp(MIN_TIME_LOCK_SECS + 1);
-    client.release_escrow(&poster, &escrow_id);
+    client.release_escrow(&depositor, &escrow_id);
 
     let escrow = client.get_escrow(&escrow_id).unwrap();
     assert!(matches!(escrow.state, EscrowState::Released));

@@ -548,6 +548,14 @@ impl DisputeResolutionContract {
         );
         true
     }
+
+    pub fn get_escrow_contract(env: Env) -> Option<Address> {
+        env.storage()
+            .instance()
+            .extend_ttl(INSTANCE_LIFETIME_THRESHOLD, INSTANCE_BUMP_AMOUNT);
+        env.storage().instance().get(&DataKey::EscrowContract)
+    }
+
 }
 
 mod test;
