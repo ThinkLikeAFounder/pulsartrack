@@ -12,8 +12,6 @@ use soroban_sdk::{
 pub enum DisputeStatus {
     Filed,
     UnderReview,
-    AwaitingEvidence,
-    Deliberating,
     Resolved,
     Appealed,
     Closed,
