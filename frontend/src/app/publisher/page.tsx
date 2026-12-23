@@ -103,6 +103,7 @@ const SUBSCRIPTION_PLANS = [
 ];
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { PublisherSelfService } from '@/components/publisher/PublisherSelfService';
 
 const STROOPS_PER_XLM = BigInt(10_000_000);
 
@@ -190,6 +191,7 @@ export default function PublisherPage() {
   return (
     <ErrorBoundary name="PublisherPage" resetKeys={[activeTab]}>
       <div className="min-h-screen bg-gray-50">
+        <PublisherSelfService />
         {/* Page Header */}
         <div className="bg-white border-b border-gray-200 px-4 sm:px-6 lg:px-8 py-6">
           <div className="max-w-7xl mx-auto flex items-center justify-between">

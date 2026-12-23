@@ -922,3 +922,64 @@ export function useResumeCampaign() {
   };
   return { resumeCampaign, ...rest };
 }
+
+/**
+ * #1554: publisher-network self-service hooks.
+ */
+export function useJoinNetwork() {
+  const { mutateAsync, ...rest } = useContractCall();
+  const { address } = useWalletStore();
+  const joinNetwork = async (params: {
+    nodeType: number;
+    capacity: number | bigint;
+    minCpm: number | bigint;
+    geographicZone: string;
+    contentCategories: string[];
+  }) => {
+    if (!address) throw new Error("Wallet not connected");
+    return mutateAsync({
+      contractId: CONTRACT_IDS.PUBLISHER_NETWORK,
+      method: "join_network",
+      source: address,
+      args: [
+        addressToScVal(address),
+        u32ToScVal(params.nodeType),
+        u64ToScVal(BigInt(params.capacity)),
+        i128ToScVal(BigInt(params.minCpm)),
+        stringToScVal(params.geographicZone),
+        params.contentCategories.map(stringToScVal),
+      ],
+    });
+  };
+  return { joinNetwork, ...rest };
+}
+
+export function useHeartbeat() {
+  const { mutateAsync, ...rest } = useContractCall();
+  const { address } = useWalletStore();
+  const heartbeat = async () => {
+    if (!address) throw new Error("Wallet not connected");
+    return mutateAsync({
+      contractId: CONTRACT_IDS.PUBLISHER_NETWORK,
+      method: "heartbeat",
+      source: address,
+      args: [addressToScVal(address)],
+    });
+  };
+  return { heartbeat, ...rest };
+}
+
+export function useDeactivateNode() {
+  const { mutateAsync, ...rest } = useContractCall();
+  const { address } = useWalletStore();
+  const deactivateNode = async () => {
+    if (!address) throw new Error("Wallet not connected");
+    return mutateAsync({
+      contractId: CONTRACT_IDS.PUBLISHER_NETWORK,
+      method: "deactivate",
+      source: address,
+      args: [addressToScVal(address)],
+    });
+  };
+  return { deactivateNode, ...rest };
+}
