@@ -98,9 +98,10 @@ export function createRateLimiter(
  * @returns Client IP address or "unknown" if not found
  */
 export function getClientIp(headers: Headers): string {
-  // x-forwarded-for may contain multiple IPs (client, proxy1, proxy2, ...)
-  // Take the first IP which should be the client
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  // nginx ($proxy_add_x_forwarded_for) appends the connecting address to any
+  // client-supplied value, so the right-most entry is the only one a trusted
+  // proxy vouches for. The left-most entries are attacker-controlled.
+  const forwarded = headers.get("x-forwarded-for")?.split(",").pop()?.trim();
   if (forwarded) return forwarded;
 
   const realIp = headers.get("x-real-ip")?.trim();
